@@ -206,6 +206,7 @@ namespace Game
             }
             navMesh.BuildNavMesh();
             if (GroundCover != null) FloorGeometry.BuildDressing(GroundCover, Theme, transform, "GroundCover"); // 충돌 없음 · NavMesh를 굽은 뒤라 길을 바꾸지 않는다
+            if (Theme != null) FloorGeometry.BuildWallTops(transform, Theme); // 벽 윗면 덩어리(보이기만, 난수 안 씀)
             if (TreasureRoom >= 0 && !RewardTaken(TreasureRoom)) SpawnPickup(TreasureRoom);
             if (Rewards.GuaranteedRoom == Layout.StartRoom.Id && !RewardTaken(Layout.StartRoom.Id)) SpawnPickup(Layout.StartRoom.Id); // 보스 방이 시작 바로 옆인 층: 권총은 시작 방에
             if (Resumed) PlaceResumedPickupsAndPlayer();

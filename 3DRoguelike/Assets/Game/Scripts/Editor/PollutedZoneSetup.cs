@@ -48,6 +48,93 @@ namespace Game.EditorTools
             Debug.Log($"[PollutedZoneSetup] 죽은 나무 {DeadTreeKinds.Length} · 입구 · 바닥 레이어 4 · 테마 {ThemePath}");
         }
 
+        /// <summary>도시 → 오염 지대 이음매에서 도시 타일이 오염 바닥으로 바뀌는 길이(m) · 오염 타일 첫머리에서 흙길 · 독 얼룩이 서서히 나타나는 길이(m) · 경계선 흔들기(m).</summary>
+        private const float SeamCityBlend = 36f, SeamPollutedFade = 24f, SeamEdgeNoise = 7f;
+
+        /// <summary>
+        /// 도시 타일(city)과 다음 오염 타일(polluted)의 이음매(직선 z = 오염 타일 시작)를 바닥 칠하기로 잇는다(높이는 이미 같다).
+        /// - 도시 타일에 오염 바닥 · 바위 레이어를 더해(5 · 6번) 끝 SeamCityBlend m 동안 도시 바닥을 그것으로 바꾼다(경계는 노이즈로 들쭉날쭉).
+        ///   바위 몸은 오염 타일 첫 줄의 바위 몸과 같게(절벽 위 · 옆도 이어짐).
+        /// - 오염 타일 첫 SeamPollutedFade m는 흙길 · 독 얼룩을 바닥으로 눌러 이음매에서 양쪽이 같은 바닥이 되게.
+        /// 난수 없이 고정 식 — 같은 타일에 한 번(Setup World가 타일을 새로 만든 뒤) 부르면 늘 같다. 이미 레이어가 더해진 타일이면 건너뛴다.
+        /// 길 · NavMesh · 배치는 바꾸지 않는다(바닥 그림만).
+        /// </summary>
+        public static bool BlendCitySeam(Terrain city, Terrain polluted)
+        {
+            if (city == null || polluted == null) return false;
+            TerrainData cd = city.terrainData, pd = polluted.terrainData;
+            TerrainLayer[] cityLayers = cd.terrainLayers, pollutedLayers = pd.terrainLayers;
+            if (cityLayers.Length != 4 || pollutedLayers.Length != 4) return false; // 이미 잇었거나 모양이 다름
+            float seamZ = polluted.transform.position.z;
+            Vector3 cityOrigin = city.transform.position, pollutedOrigin = polluted.transform.position;
+
+            // 오염 타일 첫 줄의 바위 몸(x마다) — 도시 쪽 바위 바닥을 거기에 맞춤
+            int pRes = pd.alphamapResolution;
+            float[,,] firstRow = pd.GetAlphamaps(0, 0, pRes, 1);
+            float RockAt(float x)
+            {
+                int xi = Mathf.Clamp(Mathf.FloorToInt((x - pollutedOrigin.x) / pd.size.x * pRes), 0, pRes - 1);
+                return firstRow[0, xi, 2];
+            }
+
+            // 1) 오염 타일 첫머리: 흙길(1) · 독(3) → 바닥(0)
+            int pRows = Mathf.Clamp(Mathf.CeilToInt((SeamPollutedFade + SeamEdgeNoise) / pd.size.z * pRes), 1, pRes);
+            float[,,] pa = pd.GetAlphamaps(0, 0, pRes, pRows);
+            for (int zi = 0; zi < pRows; zi++)
+            {
+                float z = pollutedOrigin.z + pd.size.z * (zi + 0.5f) / pRes;
+                for (int xi = 0; xi < pRes; xi++)
+                {
+                    float x = pollutedOrigin.x + pd.size.x * (xi + 0.5f) / pRes;
+                    float keep = Smooth((z - seamZ - 3f + SeamNoise(x, z)) / SeamPollutedFade);
+                    float moved = (pa[zi, xi, 1] + pa[zi, xi, 3]) * (1f - keep);
+                    pa[zi, xi, 1] *= keep;
+                    pa[zi, xi, 3] *= keep;
+                    pa[zi, xi, 0] += moved;
+                }
+            }
+            pd.SetAlphamaps(0, 0, pa);
+
+            // 2) 도시 타일 끝: 오염 바닥(4) · 바위(5) 레이어를 더해 서서히 바꾼다
+            cd.terrainLayers = new[] { cityLayers[0], cityLayers[1], cityLayers[2], cityLayers[3], pollutedLayers[0], pollutedLayers[2] };
+            int cRes = cd.alphamapResolution;
+            int cRows = Mathf.Clamp(Mathf.CeilToInt((SeamCityBlend + SeamEdgeNoise) / cd.size.z * cRes), 1, cRes);
+            int startRow = cRes - cRows;
+            float[,,] ca = cd.GetAlphamaps(0, startRow, cRes, cRows);
+            for (int r = 0; r < cRows; r++)
+            {
+                float z = cityOrigin.z + cd.size.z * (startRow + r + 0.5f) / cRes;
+                for (int xi = 0; xi < cRes; xi++)
+                {
+                    float x = cityOrigin.x + cd.size.x * (xi + 0.5f) / cRes;
+                    float t = Smooth((z - (seamZ - SeamCityBlend) + SeamNoise(x, z)) / SeamCityBlend);
+                    t = Mathf.Max(t, Smooth((z - (seamZ - 2.5f)) / 2.5f)); // 이음매 바로 앞은 꼭 오염 바닥(오염 타일 첫 줄과 같게)
+                    float rock = RockAt(x);
+                    for (int k = 0; k < 4; k++) ca[r, xi, k] *= 1f - t;
+                    ca[r, xi, 4] = t * (1f - rock);
+                    ca[r, xi, 5] = t * rock;
+                }
+            }
+            cd.SetAlphamaps(0, startRow, ca);
+            EditorUtility.SetDirty(cd);
+            EditorUtility.SetDirty(pd);
+            AssetDatabase.SaveAssetIfDirty(cd);
+            AssetDatabase.SaveAssetIfDirty(pd);
+            Debug.Log($"[PollutedZoneSetup] 도시 → 오염 지대 바닥 이음매(z {seamZ:0.0}) 잇기: 도시 끝 {SeamCityBlend:0} m · 오염 첫 {SeamPollutedFade:0} m");
+            return true;
+        }
+
+        private static float Smooth(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
+        }
+
+        /// <summary>이음매 경계선 흔들기(m, ±SeamEdgeNoise) — 직선으로 보이지 않게. 고정 식.</summary>
+        private static float SeamNoise(float x, float z) =>
+            ((Mathf.PerlinNoise(x * 0.06f + 2100f, z * 0.06f + 2100f) - 0.5f) * 1.4f + (Mathf.PerlinNoise(x * 0.21f + 2300f, z * 0.21f + 2300f) - 0.5f) * 0.6f) * SeamEdgeNoise;
+
+
         private static void EnsureFolders()
         {
             P.EnsureFolder(PrefabFolder);

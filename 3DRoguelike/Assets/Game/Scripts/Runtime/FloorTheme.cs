@@ -39,6 +39,10 @@ namespace Game
         [Min(0f)] public float floorTile = 6f;
         [Tooltip("벽 텍스처 한 장이 덮는 크기(m)")]
         [Min(0f)] public float wallTile = 4f;
+        [Tooltip("벽 윗면에 줄지어 얹는 덩어리(보이기만 — 충돌 없음, NavMesh를 굽은 뒤에 세움). 비면 평평한 윗면. 프리팹 기준: 길이 x 2.4 m · 폭 z 1.24 m, 밑동 y 0이 벽 윗면")]
+        public GameObject[] wallTops = Array.Empty<GameObject>();
+        [Tooltip("벽 윗면 덩어리 간격(m)")]
+        [Min(0.5f)] public float wallTopSpacing = 2f;
 
         [Header("분위기")]
         public Color ambientColor = new Color(0.45f, 0.45f, 0.5f);

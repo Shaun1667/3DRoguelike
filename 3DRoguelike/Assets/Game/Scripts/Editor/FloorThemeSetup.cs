@@ -95,6 +95,7 @@ namespace Game.EditorTools
                 AssetDatabase.SaveAssets();
             }
             else if (UpgradeForestKennel(LoadForestTheme())) AssetDatabase.SaveAssets();
+            EnsureForestWallTops();
             Debug.Log($"[FloorThemeSetup] 던전 테마 재질 {Materials.Length + ForestMaterials.Length}개 · 숲 장식 프리팹 {ForestProps.Length + TreeProps.Length}개 · {CityThemePath} · {ForestThemePath}");
         }
 
@@ -253,6 +254,25 @@ namespace Game.EditorTools
             Debug.Log($"[FloorThemeSetup] {ForestThemePath}: VARCO 소품 · 바닥 장식 · 수풀 벽 표로 바꿈({theme.props.Length}줄)");
             return true;
         }
+
+        /// <summary>
+        /// 숲 던전 수풀 벽 윗면 잎 덩어리(평평한 윗면을 울퉁불퉁하게, 2026-11-30): 프리팹은 매번 같은 값으로 고쳐 쓰고,
+        /// 테마의 wallTops가 비었을 때만 채운다(고친 값 그대로). 보이기만 — 충돌 · 난수 없음.
+        /// </summary>
+        internal static bool EnsureForestWallTops()
+        {
+            FloorTheme theme = LoadForestTheme();
+            if (theme == null) return false;
+            GameObject[] tops = ForestDungeonEntranceSetup.EnsureWallTops();
+            if (theme.wallTops != null && theme.wallTops.Length > 0) return false;
+            theme.wallTops = tops;
+            theme.wallTopSpacing = 2f;
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[FloorThemeSetup] {ForestThemePath}: 수풀 벽 윗면 잎 덩어리 {tops.Length}종");
+            return true;
+        }
+
 
         private static void SetNormal(Material material, Texture2D normal, float strength)
         {

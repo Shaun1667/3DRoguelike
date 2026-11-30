@@ -49,6 +49,13 @@ namespace Game
         private static readonly int TempoId = Animator.StringToHash(TempoParameter);
 
         private const int FanSegments = 24;
+        /// <summary>할퀴기 예고 높이(바닥 위, m) — 독 웅덩이(0.01) · 다른 예고(0.02)와 같은 높이에서 깜빡이며 겹쳐 보이지 않게.</summary>
+        private const float ClawWarningLift = 0.035f;
+        /// <summary>연속 할퀴기 보이는 순서: 예고는 꼭짓점에서 퍼져 나오고(ClawGrowTime), 할킨 뒤 잠깐 밝게 번쩍(ClawFlashTime) 사라진 다음에야 다음 예고가 나온다.
+        /// 판정 · 시간(예고 · 사이 0.1초 · 빈틈)은 그대로 — 번쩍은 그 사이 시간 안에서만.</summary>
+        private const float ClawGrowTime = 0.15f, ClawFlashTime = 0.07f, ClawChainGap = 0.1f;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private MaterialPropertyBlock clawBlock;
 
         [SerializeField] private TigerBossTuning tuning;
         [Tooltip("돌진 길 예고(1 × 1 상자)")]
@@ -388,14 +395,14 @@ namespace Game
                 // 할퀼 때 앞으로 내딛는 자리에서 부채꼴이 나온다
                 float step = Mathf.Min(tuning.clawStep, DistanceToArenaEdge(Flat(transform.position), direction, tuning.clawStep));
                 Vector3 origin = Flat(transform.position) + direction * step;
-                clawWarning.transform.SetPositionAndRotation(new Vector3(origin.x, GroundY + 0.02f, origin.z), Quaternion.LookRotation(direction));
-                clawWarning.transform.localScale = new Vector3(tuning.clawRadius, 1f, tuning.clawRadius);
-                clawWarning.SetActive(true);
+                clawWarning.transform.SetPositionAndRotation(new Vector3(origin.x, GroundY + ClawWarningLift, origin.z), Quaternion.LookRotation(direction));
+                ShowClawWarning(0f, false);
                 Play(i % 2 == 0 ? ClawId : ClawLeftId, 0.08f); // 오른발 · 왼발 번갈아
                 SetTempoFor(tuning.clawWindup, windupBase);
                 Vector3 from = Flat(transform.position);
                 for (float t = 0f; t < windup; t += Time.deltaTime)
                 {
+                    ShowClawWarning(t, false);
                     // 예고 끝 1/3 동안 앞으로 내딛는다
                     float s = Mathf.InverseLerp(windup * 0.67f, windup, t);
                     Vector3 p = Vector3.Lerp(from, origin, s);
@@ -404,7 +411,7 @@ namespace Game
                     yield return null;
                 }
                 transform.position = new Vector3(origin.x, GroundY, origin.z);
-                clawWarning.SetActive(false);
+                ShowClawWarning(ClawGrowTime, true); // 할킨 자리 번쩍 — 아래 사이 시간 안에 사라짐
 
                 Step = "할큄";
                 ClawSwings++;
@@ -420,12 +427,29 @@ namespace Game
                         Push(direction * tuning.clawPush);
                     }
                 }
-                if (i < count - 1) yield return Still(0.1f, contact: false);
+                if (i < count - 1)
+                {
+                    SetFloat(SpeedId, 0f);
+                    for (float t = 0f; t < ClawChainGap; t += Time.deltaTime)
+                    {
+                        if (t >= ClawFlashTime) clawWarning.SetActive(false);
+                        yield return null;
+                    }
+                    clawWarning.SetActive(false); // 다음 예고 전에 꼭 사라지게(겹치지 않음)
+                }
             }
             LastAttackCaughtPlayer = caughtAny;
             Step = "빈틈";
             Play(LocomotionId, 0.25f);
-            yield return Still(tuning.clawRecover / Tempo, contact: true);
+            SetFloat(SpeedId, 0f);
+            float recover = tuning.clawRecover / Tempo;
+            for (float t = 0f; t < recover; t += Time.deltaTime)
+            {
+                if (t >= ClawFlashTime) clawWarning.SetActive(false);
+                Bump();
+                yield return null;
+            }
+            clawWarning.SetActive(false);
         }
 
         // ---------- 패턴 4: 오염 포효 ----------
@@ -629,5 +653,27 @@ namespace Game
             mesh.RecalculateBounds();
             return mesh;
         }
-    }
+    
+
+        /// <summary>
+        /// 할퀴기 예고 보이기: elapsed(예고가 나온 뒤 초)에 따라 꼭짓점에서 clawRadius까지 퍼진다(새 예고가 앞의 것과 구별되게).
+        /// struck이면 다 퍼진 크기로 밝게(할킨 순간). 크기 · 자리는 판정(부채꼴 clawRadius · clawAngle)과 같다 — 퍼지는 동안만 작다.
+        /// </summary>
+        private void ShowClawWarning(float elapsed, bool struck)
+        {
+            float grow = Mathf.SmoothStep(0.3f, 1f, Mathf.Clamp01(elapsed / ClawGrowTime));
+            float radius = tuning.clawRadius * (struck ? 1f : grow);
+            clawWarning.transform.localScale = new Vector3(radius, 1f, radius);
+            var r = clawWarning.GetComponent<MeshRenderer>();
+            if (r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty(BaseColorId))
+            {
+                if (clawBlock == null) clawBlock = new MaterialPropertyBlock();
+                Color c = r.sharedMaterial.GetColor(BaseColorId);
+                if (struck) c = new Color(Mathf.Lerp(c.r, 1f, 0.6f), Mathf.Lerp(c.g, 1f, 0.6f), Mathf.Lerp(c.b, 1f, 0.6f), Mathf.Max(c.a, 0.85f));
+                clawBlock.SetColor(BaseColorId, c);
+                r.SetPropertyBlock(clawBlock);
+            }
+            if (!clawWarning.activeSelf) clawWarning.SetActive(true);
+        }
+}
 }

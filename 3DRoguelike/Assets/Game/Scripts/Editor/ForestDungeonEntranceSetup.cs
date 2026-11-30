@@ -767,5 +767,49 @@ namespace Game.EditorTools
             renderer.receiveShadows = true;
             return go;
         }
-    }
+    
+
+        /// <summary>던전 안 수풀 벽 윗면 잎 덩어리 프리팹(모양 3가지). <see cref="FloorTheme.wallTops"/>가 쓴다.</summary>
+        public static string WallTopPrefabPath(int shape) => $"Assets/Game/Prefabs/World/Forest/Hedge_WallTop{shape}.prefab";
+        public const int WallTopShapes = 3;
+
+        /// <summary>
+        /// 수풀 벽 윗면 잎 덩어리 프리팹을 만든다(있으면 같은 값으로 고쳐 씀 — GUID 그대로). 같은 수풀 벽 재질(ForestWall), 충돌 없음.
+        /// 크기는 FloorGeometry 기준(길이 x 2.4 m · 폭 z 1.24 m), 밑동 y 0 = 벽 윗면(아래 0.3 m는 벽 속에 숨음), 위로 약 0.5 ~ 0.9 m 울퉁불퉁.
+        /// </summary>
+        public static GameObject[] EnsureWallTops()
+        {
+            Material wall = AssetDatabase.LoadAssetAtPath<Material>(HedgeWallPath);
+            ShapePropKit.EnsureFolder("Assets/Game/Art/Floor/Forest/Meshes");
+            var prefabs = new GameObject[WallTopShapes];
+            for (int shape = 0; shape < WallTopShapes; shape++)
+            {
+                Mesh mesh = WriteMesh($"Assets/Game/Art/Floor/Forest/Meshes/Hedge_WallTop{shape}.asset", BuildWallTop(shape));
+                var root = new GameObject($"Hedge_WallTop{shape}");
+                MeshObject(root.transform, "Leaves", mesh, new[] { wall }, ShadowCastingMode.On);
+                root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+                prefabs[shape] = PrefabUtility.SaveAsPrefabAsset(root, WallTopPrefabPath(shape));
+                Object.DestroyImmediate(root);
+            }
+            AssetDatabase.SaveAssets();
+            return prefabs;
+        }
+
+        /// <summary>벽 윗면 잎 덩어리: 낮고 길쓱한 몸(둥근 상자 + 바깥으로 울퉁불퉁) + 위에 작은 혹 셋. 모양 번호마다 노이즈 자리 · 혹 자리가 다르다.</summary>
+        private static Mesh BuildWallTop(int shape)
+        {
+            var b = new Builder(1);
+            Vector3 offset = new Vector3(shape * 23.3f + 5f, shape * 11.7f, shape * 17.9f);
+            AddBlob(b, 0, new Blob(0f, 0.06f, 0f, 1.02f, 0.38f, 0.48f, 0.34f, 0f, 0.24f), offset, perturbLocal: true);
+            float[] xs = { -0.62f + shape * 0.08f, 0.08f - shape * 0.1f, 0.7f - shape * 0.05f };
+            for (int k = 0; k < xs.Length; k++)
+            {
+                float size = 0.3f + 0.05f * ((shape + k) % 3);
+                float z = ((shape + k) % 2 == 0 ? 0.1f : -0.08f);
+                AddBlob(b, 0, new Blob(xs[k], 0.38f + 0.04f * ((k + shape) % 3), z, size, size * 0.8f, size * 0.9f, size * 0.85f, k * 41f + shape * 17f, 0.16f),
+                    offset + new Vector3(k * 6.3f, 0f, 2f), perturbLocal: true);
+            }
+            return b.ToMesh($"Hedge_WallTop{shape}");
+        }
+}
 }

@@ -20,6 +20,11 @@ MonoBehaviour:
   wall: {fileID: 2100000, guid: 9c7116a39c5754b43967110007c727f8, type: 2}
   floorTile: 6
   wallTile: 2.5
+  wallTops:
+  - {fileID: 8114396559844316822, guid: 91f3794d2e9e3d14aa9246270631d8fb, type: 3}
+  - {fileID: 2521429362347548579, guid: 35686d75956d58749956e41ebfbd141b, type: 3}
+  - {fileID: 3708108369799962670, guid: b05c807b1a29d58459b175306c57bcf2, type: 3}
+  wallTopSpacing: 2
   ambientColor: {r: 0.5, g: 0.54, b: 0.48, a: 1}
   fog: 1
   fogColor: {r: 0.42, g: 0.48, b: 0.42, a: 1}

@@ -37,6 +37,7 @@ namespace Game.EditorTools
             ForestPropSetup.EnsureBuilt();
             EnsureFolders();
             BuildWorldProps();
+            BuildOutskirtProps();
             BuildGroundLayers();
             BuildTheme();
             AssetDatabase.SaveAssets();
@@ -137,6 +138,132 @@ namespace Game.EditorTools
                 P.Cube(-5.5f, 4.2f, -5.03f, 3f, 1.4f, 0.04f, 3), P.Cube(5.5f, 4.2f, -5.03f, 3f, 1.4f, 0.04f, 3),
             });
         }
+
+        // ---------- 담 밖 외곽(빈 땅 채우기) ----------
+
+        /// <summary>담 밖 외곽 소품: 연구동 두 가지 · 저장 탱크(정면 -Z가 길, 바닥 가운데 피벗, 땅에 묻힐 받침 3 m).</summary>
+        internal static readonly (string id, float width, float depth)[] OutskirtKinds =
+        {
+            ("Facility_LabBlockA", 22f, 14f), ("Facility_LabBlockB", 14f, 14f), ("Facility_Tank", 8f, 8f),
+        };
+
+        internal static void BuildOutskirtProps()
+        {
+            Material[] m = Materials();
+            string mesh(string name) => $"{MeshFolder}/{name}.asset";
+            FloorThemeSetup.Part[] Block(float w, float h, float d, int floors)
+            {
+                var parts = new System.Collections.Generic.List<FloorThemeSetup.Part>
+                {
+                    P.Cube(0f, -1.5f, 0f, w + 0.3f, 3f, d + 0.3f, 0), // 묻힐 받침(비탈에서 뜬 보이지 않게)
+                    P.Cube(0f, h * 0.5f, 0f, w, h, d, 6),
+                    P.Cube(0f, h + 0.12f, 0f, w + 0.3f, 0.25f, d + 0.3f, 1),
+                    P.Cube(0f, h - 0.7f, -d * 0.5f - 0.03f, w, 0.3f, 0.04f, 9), // 청록 띠
+                    P.Cube(0f, 0.3f, -d * 0.5f - 0.03f, w, 0.6f, 0.04f, 1),
+                    P.Cube(-w * 0.25f, h + 0.85f, d * 0.15f, w * 0.2f, 1.4f, d * 0.22f, 1), // 옥상 설비
+                    P.Cube(w * 0.22f, h + 0.7f, -d * 0.12f, w * 0.14f, 1.1f, d * 0.2f, 1),
+                    P.Cylinder(w * 0.36f, h + 1.0f, d * 0.3f, 1.1f, 2f, 1),
+                };
+                for (int f = 0; f < floors; f++)
+                {
+                    float y = 1.8f + f * (h - 2.2f) / floors;
+                    parts.Add(P.Cube(0f, y, -d * 0.5f - 0.02f, w - 1.6f, 1.1f, 0.04f, 3)); // 앞 창 띠
+                    parts.Add(P.Cube(0f, y, d * 0.5f + 0.02f, w - 1.6f, 1.1f, 0.04f, 3)); // 뒤
+                    parts.Add(P.Cube(-w * 0.5f - 0.02f, y, 0f, 0.04f, 1.1f, d - 1.6f, 3)); // 옆
+                    parts.Add(P.Cube(w * 0.5f + 0.02f, y, 0f, 0.04f, 1.1f, d - 1.6f, 3));
+                }
+                return parts.ToArray();
+            }
+            P.SaveProp(Prefab("Facility_LabBlockA"), mesh("Facility_LabBlockA"), "Facility_LabBlockA", m, new Vector3(22f, 10f, 14f), Block(22f, 10f, 14f, 3));
+            P.SaveProp(Prefab("Facility_LabBlockB"), mesh("Facility_LabBlockB"), "Facility_LabBlockB", m, new Vector3(14f, 17f, 14f), Block(14f, 17f, 14f, 5));
+            P.SaveProp(Prefab("Facility_Tank"), mesh("Facility_Tank"), "Facility_Tank", m, new Vector3(8f, 11f, 8f), new[]
+            {
+                P.Cylinder(0f, 3.5f, 0f, 8.2f, 7f, 0), P.Cylinder(0f, 5.5f, 0f, 8f, 10f, 1), P.Cylinder(0f, 10.6f, 0f, 8.3f, 0.4f, 1),
+                P.Cylinder(0f, 1.2f, 0f, 8.05f, 0.6f, 5), P.Cylinder(0f, 7.5f, 0f, 8.05f, 0.25f, 9),
+                P.Cube(4.05f, 5.5f, 0f, 0.25f, 10f, 0.6f, 2), P.Cylinder(1.5f, 11.3f, 1.2f, 0.8f, 1.2f, 1),
+            });
+        }
+
+        /// <summary>
+        /// 담 밖 외곽을 채운다(위에서도 길에서도 빈 땅이 보이지 않게, 2026-11-30): 담 바깥 띠(22 ~ 38 m)에 컨테이너 · 조명탑,
+        /// 그 밖(46 ~ 56 m)에 연구동 · 탱크 줄, 더 밖(76 ~ 96 m)에 높은 연구동 · 탱크 줄, 길 끝 너머를 가로지르는 줄.
+        /// 화면용 — NavMesh를 굽은 뒤 세우고 묶음을 굽기에서 뺀다(플레이어는 경계 벽 16 m 안이라 닿지 않음). 길 · 적 · 보상 · 판 난수와 무관한
+        /// 고정 시드라 늘 같다. 이미 있는 묶음(Outskirts)은 지우고 다시 세운다. 세운 수를 돌려준다.
+        /// </summary>
+        public static int BuildOutskirts(WorldTuning tuning, WorldRoute route, Transform regionRoot, Terrain ground)
+        {
+            int index = -1;
+            for (int i = 0; i < tuning.regions.Length; i++) if (tuning.regions[i].id == RegionId) index = i;
+            if (index < 0 || regionRoot == null || ground == null) return 0;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(Prefab(OutskirtKinds[0].id)) == null) BuildOutskirtProps();
+            Transform old = regionRoot.Find("Outskirts");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var root = new GameObject("Outskirts");
+            root.transform.SetParent(regionRoot, false);
+            root.AddComponent<Unity.AI.Navigation.NavMeshModifier>().ignoreFromBuild = true;
+
+            float start = tuning.regions[index].startDistance + 28f, end = route.Length;
+            int count = 0;
+            void Place(string id, float distance, float side, float yawJitter, bool faceAlong = false)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(id.Contains("/") ? id : Prefab(id));
+                if (prefab == null) return;
+                (float x, float z) = route.BesideAt(Mathf.Min(distance, end), side);
+                (float dx, float dz) = route.DirectionAt(Mathf.Min(distance, end));
+                if (distance > end) { x += dx * (distance - end); z += dz * (distance - end); }
+                var away = faceAlong ? new Vector3(dx, 0f, dz) : new Vector3(dz, 0f, -dx) * Mathf.Sign(side); // 정면(-Z)이 길 쪽
+                var position = new Vector3(x, 0f, z);
+                float y = float.MaxValue;
+                for (int k = 0; k < 5; k++)
+                {
+                    Vector3 probe = position + (k == 0 ? Vector3.zero : Quaternion.Euler(0f, k * 90f + 45f, 0f) * Vector3.forward * 6f);
+                    y = Mathf.Min(y, ground.SampleHeight(probe) + ground.transform.position.y);
+                }
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
+                instance.transform.SetPositionAndRotation(new Vector3(x, y - 0.15f, z), Quaternion.LookRotation(away) * Quaternion.Euler(0f, yawJitter, 0f));
+                count++;
+            }
+
+            for (int s = 0; s < 2; s++)
+            {
+                float side = s == 0 ? -1f : 1f;
+                var random = new System.Random(4161 + s * 17);
+                float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
+                // 담 바깥 띠: 컨테이너 더미 · 조명탑(간격을 두어 바닥이 드문드문 보임)
+                for (float d = start + R(0f, 8f); d < end - 4f; d += R(9f, 18f))
+                {
+                    if (random.NextDouble() < 0.2) continue;
+                    string id = random.NextDouble() < 0.12 ? "Facility_LightTower" : random.NextDouble() < 0.5 ? "Facility_ContainerStack" : "Facility_Container";
+                    Place(id, d, side * R(25f, 36f), R(-12f, 12f));
+                }
+                // 연구동 줄(앞)
+                for (float d = start + R(0f, 10f); d < end + 6f;)
+                {
+                    var kind = OutskirtKinds[random.NextDouble() < 0.55 ? 0 : random.NextDouble() < 0.6 ? 1 : 2];
+                    Place(kind.id, d + kind.width * 0.5f, side * (R(46f, 54f) + kind.depth * 0.5f), R(-3f, 3f));
+                    d += kind.width + R(3f, 9f);
+                }
+                // 뒷줄(더 높게 — 하늘선)
+                for (float d = start + R(5f, 20f); d < end + 10f;)
+                {
+                    var kind = OutskirtKinds[random.NextDouble() < 0.6 ? 1 : random.NextDouble() < 0.5 ? 0 : 2];
+                    Place(kind.id, d + kind.width * 0.5f, side * (R(78f, 94f) + kind.depth * 0.5f), R(-4f, 4f));
+                    d += kind.width + R(6f, 16f);
+                }
+            }
+            // 길 끝 너머(길 끝 담 뒤 30 m ~): 가로지르는 연구동 · 탱크, 정면이 길 쪽
+            var endRandom = new System.Random(4199);
+            for (float lateral = -66f; lateral <= 66f;)
+            {
+                var kind = OutskirtKinds[endRandom.NextDouble() < 0.5 ? 0 : endRandom.NextDouble() < 0.6 ? 1 : 2];
+                float depth = 30f + (float)endRandom.NextDouble() * 12f + kind.depth * 0.5f;
+                Place(kind.id, end + depth, lateral + kind.width * 0.5f, ((float)endRandom.NextDouble() - 0.5f) * 6f, faceAlong: true);
+                lateral += kind.width + 2f + (float)endRandom.NextDouble() * 6f;
+            }
+            Debug.Log($"[FacilitySetup] 담 밖 외곽 {count}개(컨테이너 · 조명탑 · 연구동 · 탱크)");
+            return count;
+        }
+
 
         // ---------- 바닥 레이어 ----------
 

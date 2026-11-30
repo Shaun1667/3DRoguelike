@@ -23,7 +23,7 @@ namespace Game
         [SerializeField] private Transform muzzle;
         [Tooltip("조준선 예고(빨간 선)")]
         [SerializeField] private LineRenderer aimLine;
-        [Tooltip("레이저포 빔(1 × 1 × 1 상자 — 길이는 z)")]
+        [Tooltip("레이저포 빔(뿌리 = 총구, 조각은 E06BeamParts — 원통 · 둥근 끝 · 섬광)")]
         [SerializeField] private GameObject beam;
         [Tooltip("에너지 방패(앞, 충돌체 — 총알 선이 여기서 멈춤)")]
         [SerializeField] private GameObject shield;
@@ -192,13 +192,26 @@ namespace Game
         }
 
         /// <summary>빔 상자(길이 z)를 from → to로 놓는다.</summary>
+        /// <summary>
+        /// 빔을 from(총구) → to로 놓는다. 빔 뿌리는 총구에 놓이고, 조각(<see cref="E06BeamParts"/>)이 있으면 총구 쪽은 둥글게 가늘어지는 끝 · 섬광,
+        /// 가운데는 원통(가로 폭 = beamWidth — 판정 폭과 같음), 먼 끝은 둥근 마개. 조각이 없는 옛 프리팹은 상자 하나를 늘인다.
+        /// </summary>
         private void PlaceBeam(Vector3 from, Vector3 to)
         {
             Vector3 d = to - from;
             float length = d.magnitude;
             if (length < 0.01f) return;
-            beam.transform.SetPositionAndRotation(from + d * 0.5f, Quaternion.LookRotation(d / length));
-            beam.transform.localScale = new Vector3(tuning.beamWidth, tuning.beamWidth * 0.6f, length);
+            Quaternion look = Quaternion.LookRotation(d / length);
+            Transform core = beam.transform.Find(E06BeamParts.Core);
+            if (core == null)
+            {
+                beam.transform.SetPositionAndRotation(from + d * 0.5f, look);
+                beam.transform.localScale = new Vector3(tuning.beamWidth, tuning.beamWidth * 0.6f, length);
+                return;
+            }
+            beam.transform.SetPositionAndRotation(from, look);
+            beam.transform.localScale = Vector3.one;
+            E06BeamParts.Layout(beam.transform, length, tuning.beamWidth);
         }
 
         // ---------- 대기 · 등장 · 격노 ----------

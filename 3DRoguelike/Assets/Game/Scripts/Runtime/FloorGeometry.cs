@@ -202,5 +202,59 @@ namespace Game
             }
             return count;
         }
+
+
+        /// <summary>벽 윗면 덩어리 프리팹 기준 크기(m): 길이(x) · 폭(z). <see cref="FloorTheme.wallTops"/>.</summary>
+        public const float WallTopLength = 2.4f, WallTopWidth = 1.24f;
+
+        /// <summary>
+        /// 테마의 벽 윗면 덩어리(예: 숲 던전 수풀 벽의 잎 덩어리)를 벽(Wall_*)마다 윗면을 따라 줄지어 얹는다. 이름 WallTops/Top_{벽}_{순번}.
+        /// 보이기만: 충돌 없음, NavMesh를 굽은 뒤에 부른다. 난수를 쓰지 않고 자리로 정한 값(해시)이라 맵 · 적 · 보상 난수와 상관없이 늘 같다.
+        /// 덩어리는 벽 도형 길이 안에만 놓여 문 틈 위로 넘어가지 않는다. 세운 수를 돌려준다.
+        /// </summary>
+        public static int BuildWallTops(Transform parent, FloorTheme theme)
+        {
+            if (theme == null || theme.wallTops == null || theme.wallTops.Length == 0) return 0;
+            var walls = new List<Transform>();
+            foreach (Transform child in parent) if (child.name.StartsWith("Wall_")) walls.Add(child);
+            if (walls.Count == 0) return 0;
+            var root = new GameObject("WallTops").transform;
+            root.SetParent(parent, false);
+            float spacing = Mathf.Max(0.5f, theme.wallTopSpacing);
+            int count = 0;
+            foreach (Transform wall in walls)
+            {
+                Vector3 size = wall.localScale;
+                bool alongX = size.x >= size.z;
+                float length = alongX ? size.x : size.z, thickness = alongX ? size.z : size.x;
+                Vector3 along = alongX ? Vector3.right : Vector3.forward;
+                int n = Mathf.Max(1, Mathf.RoundToInt(length / spacing));
+                float step = length / n;
+                Vector3 top = wall.localPosition + Vector3.up * (size.y * 0.5f);
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3 p = top + along * (-length * 0.5f + step * (k + 0.5f));
+                    float h1 = Hash(p.x, p.z, 0.13f), h2 = Hash(p.x, p.z, 7.31f), h3 = Hash(p.x, p.z, 3.77f);
+                    GameObject prefab = theme.wallTops[Mathf.Min(theme.wallTops.Length - 1, (int)(h1 * theme.wallTops.Length))];
+                    if (prefab == null) continue;
+                    // 끝 덩어리는 벽 끝을 넘지 않게(문 틈 · 모서리), 가운데는 이웃과 조금 겹쳐 틈 없이
+                    float stretch = (k == 0 || k == n - 1) ? 1f : 1.15f;
+                    GameObject instance = Object.Instantiate(prefab, root);
+                    instance.name = $"Top_{wall.name}_{k}";
+                    instance.transform.localPosition = p;
+                    instance.transform.localRotation = Quaternion.Euler(0f, (alongX ? 0f : 90f) + (h2 < 0.5f ? 0f : 180f), 0f);
+                    instance.transform.localScale = new Vector3(step / WallTopLength * stretch, Mathf.Lerp(0.8f, 1.25f, h3), thickness / WallTopWidth * 1.05f);
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>자리로 정하는 0 ~ 1 값(나만 쓰는 모양 흔들기, 판 난수와 무관).</summary>
+        private static float Hash(float x, float z, float salt)
+        {
+            float v = Mathf.Sin(x * 12.9898f + z * 78.233f + salt * 37.719f) * 43758.5453f;
+            return v - Mathf.Floor(v);
+        }
 }
 }

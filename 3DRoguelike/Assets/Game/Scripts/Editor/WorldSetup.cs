@@ -90,6 +90,7 @@ namespace Game.EditorTools
             {
                 cliffPieces += BuildCliffs(tuning, route, layout, regionRoot, index);
                 BuildRegionEndCaps(tuning, route, ground, regionRoot, index);
+                if (tuning.regions[index].id == FacilitySetup.RegionId) FacilitySetup.BuildOutskirts(tuning, route, regionRoot, ground.Tiles[index]); // 담 밖 빈 땅(화면용)
             }
             GameObject[] gates = BuildGates(tuning, route, ground, font);
             BuildBounds(ground, root.transform);
@@ -327,6 +328,12 @@ namespace Game.EditorTools
                 float tileEnd = i + 1 < tiles.Length ? tuning.TileStartZ(i + 1, route) : area.yMax;
                 tiles[i] = BuildTile(tuning, route, village, parent, i, area.xMin, tileStart, area.width, tileEnd - tileStart, height);
                 tileStart = tileEnd;
+            }
+            // 도시 → 오염 지대 타일 이음매(레이어가 달라 직선으로 보이던 것)를 바닥 칠하기로 잇는다
+            for (int i = 1; i < tiles.Length; i++)
+            {
+                if (tuning.regions[i].id == PollutedZoneSetup.RegionId && tuning.regions[i - 1].HasOwnGround)
+                    PollutedZoneSetup.BlendCitySeam(tiles[i - 1], tiles[i]);
             }
             return new Ground { Tiles = tiles };
         }
