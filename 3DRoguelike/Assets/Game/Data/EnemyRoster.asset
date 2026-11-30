@@ -17,6 +17,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 2958653677551444911, guid: be2e6b17dcb713d42a30c08a789e7a37, type: 3}
     evolvedPrefab: {fileID: 6290726416497535157, guid: 8b74061a796c5004fa6d8068844c643b, type: 3}
     animalPrefab: {fileID: 4816665204476470239, guid: 1a19ac648bcab984bb5aea89de8be2d4, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
     groupMin: 1
     groupMax: 1
@@ -25,6 +26,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 2011652564167693353, guid: 96c9221b31a0b4840a1b357aff478e14, type: 3}
     evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
     animalPrefab: {fileID: 309501815146164708, guid: c7745ed64e606cc46a2393329d92adb7, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 2
     groupMin: 1
     groupMax: 1
@@ -33,6 +35,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 4652980600393062585, guid: 6069216cdd0573141b72a2ed104bd160, type: 3}
     evolvedPrefab: {fileID: 4746364227430402595, guid: 65962eff3c3efe24c81a3bb9384dc263, type: 3}
     animalPrefab: {fileID: 4992218537237852512, guid: 49eae0c58eb774842abd7fcea6507a78, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 2
     groupMin: 3
     groupMax: 5
@@ -41,6 +44,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 8349188879760959778, guid: dbe4c4c96771fd040aac54f8086ae25e, type: 3}
     evolvedPrefab: {fileID: 1519206505793023915, guid: ea4328512f0ff414bbaee22bdcb7a022, type: 3}
     animalPrefab: {fileID: 8346853587834696756, guid: 2091389ad46b1e642a8bfbd16d77c79e, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
     groupMin: 1
     groupMax: 1
@@ -49,6 +53,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 5821512045952206754, guid: 436bc9e95acda8c44a3fb8eacee2b610, type: 3}
     evolvedPrefab: {fileID: 3782264118228275469, guid: 09dd7fd90f204e240a70787083ddad0d, type: 3}
     animalPrefab: {fileID: 2261181371348379525, guid: e1a4eeddab8e17447a0622f10efb3fab, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 2
     groupMin: 3
     groupMax: 5
@@ -57,6 +62,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 3600401905312703506, guid: 06618e67422230e44a7ab8de8864da64, type: 3}
     evolvedPrefab: {fileID: 2138510364249525619, guid: 923e9add5ce05844596d3d820956d47d, type: 3}
     animalPrefab: {fileID: 2783136540794948213, guid: d9ca15b2b06b6014fa4e121d1b7c70fe, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
     groupMin: 1
     groupMax: 1
@@ -65,6 +71,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 1226826529654045684, guid: 054ddcd9060640149abca19959243849, type: 3}
     evolvedPrefab: {fileID: 6290726416497535157, guid: 8b74061a796c5004fa6d8068844c643b, type: 3}
     animalPrefab: {fileID: 8899848330484475548, guid: 33addb4ae7f363741aedf48ceff5c4be, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 2
     groupMin: 2
     groupMax: 3
@@ -73,6 +80,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 2447973296144616613, guid: 510809ac9746e1a47a1356e7db788f90, type: 3}
     evolvedPrefab: {fileID: 4746364227430402595, guid: 65962eff3c3efe24c81a3bb9384dc263, type: 3}
     animalPrefab: {fileID: 6444799495440369591, guid: 592dd66d5fb27d445aa1676eb870cf85, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
     groupMin: 1
     groupMax: 1
@@ -81,6 +89,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 7711573935204580936, guid: fb742cc6292bf224a9d3a872582c969a, type: 3}
     evolvedPrefab: {fileID: 4746364227430402595, guid: 65962eff3c3efe24c81a3bb9384dc263, type: 3}
     animalPrefab: {fileID: 8094568869883776238, guid: 7d562edc81f64944b86fca2bfc3af24b, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
     groupMin: 1
     groupMax: 2
@@ -89,6 +98,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 5876746569343056196, guid: f0e853dc3633617478a57b95fe0aabae, type: 3}
     evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
     animalPrefab: {fileID: 4502989748484241642, guid: b67e08f80db50f14c8e2c9b5d2c5d04b, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 2
     groupMin: 1
     groupMax: 1
@@ -97,6 +107,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 7988621600486162337, guid: 61a42f966ea751f488c9c98d3f11b615, type: 3}
     evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
     animalPrefab: {fileID: 3195353837061148382, guid: 97c6ae3e20dcf3b4abf0cfe40c86031d, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 3
     groupMin: 1
     groupMax: 1
@@ -105,6 +116,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 5887800446903301407, guid: c91984eb21ecfe74caa4ec53d55de46f, type: 3}
     evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
     animalPrefab: {fileID: 3050928480164503007, guid: 16ff384ef6d0d24468f01d73b3be1a16, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 3
     groupMin: 1
     groupMax: 1
@@ -113,6 +125,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 8942779386508990796, guid: a6ef2ab3655fc534faaff0cde1743e3e, type: 3}
     evolvedPrefab: {fileID: 1519206505793023915, guid: ea4328512f0ff414bbaee22bdcb7a022, type: 3}
     animalPrefab: {fileID: 7075972141503900496, guid: b221ff3db0a8a204f8e0ee5a5feadc59, type: 3}
+    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
     groupMin: 1
     groupMax: 1
@@ -260,21 +273,17 @@ MonoBehaviour:
     roadWeights: []
     healthScale: 1.3
     damageScale: 1.2
-  - name: "Evolution \uC2DC\uC124 \uB358\uC804 (+ \uADF8 \uC55E \uAE38) \u2014 \uC784\uC2DC:
-      \u2464 \uBAA8\uB378 \uC804\uAE4C\uC9C0 \u2462 E \uAC1C\uCCB4"
-    mainGrade: 1
+  - name: "Evolution \uC2DC\uC124 \uB358\uC804 (+ \uADF8 \uC55E \uAE38) \u2014 \u2464
+      \uC218\uD2B8 \uC0AC\uACA9\uBCD1 \uC8FC\uB85C \xB7 \u2462 \uAC04\uAC04\uD788"
+    mainGrade: 3
     mixGrade: 1
-    evolvedChance: 0
-    roadMixChance: 0
+    evolvedChance: 0.25
+    roadMixChance: 0.25
     weights:
     - species: 0
       weight: 3
     - species: 5
       weight: 3
-    - species: 4
-      weight: 2
-    - species: 2
-      weight: 2
     - species: 1
       weight: 2
     - species: 3

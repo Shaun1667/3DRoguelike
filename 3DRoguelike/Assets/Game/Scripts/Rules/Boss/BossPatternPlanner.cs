@@ -27,6 +27,14 @@ namespace Game.Rules
         ClawFlurry,
         /// <summary>호랑이: 오염 포효 — 둘레 원 예고 뒤 피해 + 밀림, 둘레에 독 웅덩이를 남김(격노 전환도 이것 한 번).</summary>
         ToxicRoar,
+        /// <summary>E-06: 레이저포 차지 빔 — 조준선 예고 뒤 굵은 직선 빔(벽에서 멈춤, 격노 2번).</summary>
+        LaserCannon,
+        /// <summary>E-06: 옆으로 움직이며 소총 연사(조준선 예고 → 3발씩, 투사체).</summary>
+        RifleStrafe,
+        /// <summary>E-06: 에너지 방패 — 앞쪽 피해를 막고 천천히 돌며 단발 사격(뒤 · 옆은 열림).</summary>
+        EnergyShield,
+        /// <summary>E-06(격노부터): 바닥 레이저 격자 — 줄 예고 뒤 켜짐, 가로 → 세로.</summary>
+        LaserGrid,
     }
 
     /// <summary>보스마다 고르는 패턴 목록(순서가 시드 결과를 정한다 — 바꾸지 않는다).</summary>
@@ -38,6 +46,11 @@ namespace Game.Rules
         public static readonly BossPattern[] Bear = { BossPattern.Swipe, BossPattern.RearSlam, BossPattern.GroundCharge, BossPattern.Howl };
         /// <summary>변이 호랑이(오염 지대 던전 — 오염된 정수장).</summary>
         public static readonly BossPattern[] Tiger = { BossPattern.TigerCharge, BossPattern.Pounce, BossPattern.ClawFlurry, BossPattern.ToxicRoar };
+        /// <summary>프로토타입 E-06(Evolution 시설 연구동). 레이저 격자는 격노 뒤에만(<see cref="E06EnragedOnly"/>).</summary>
+        public static readonly BossPattern[] E06 = { BossPattern.LaserCannon, BossPattern.RifleStrafe, BossPattern.EnergyShield, BossPattern.LaserGrid };
+        public static readonly BossPattern[] E06EnragedOnly = { BossPattern.LaserGrid };
+        /// <summary>격노 전에는 고르지 않는 패턴이 없음(까치 · 곰 · 호랑이).</summary>
+        public static readonly BossPattern[] None = new BossPattern[0];
     }
 
     /// <summary>보스 패턴을 고르는 값(BALANCE 15번). 강화 = 체력 비율 이하가 된 뒤.</summary>
@@ -100,6 +113,12 @@ namespace Game.Rules
         }
 
         public BossPatternPlanner(BossPatternSettings settings, BossPattern[] patterns, IRandom random)
+            : this(settings, patterns, null, random)
+        {
+        }
+
+        /// <param name="enragedOnly">격노 뒤에만 고르는 패턴(patterns 안의 것). null · 빈 목록이면 예전과 같은 결과</param>
+        public BossPatternPlanner(BossPatternSettings settings, BossPattern[] patterns, BossPattern[] enragedOnly, IRandom random)
         {
             settings.Validate();
             if (patterns == null || patterns.Length < 2) throw new ArgumentException("patterns: two or more");
@@ -109,7 +128,19 @@ namespace Game.Rules
             this.settings = settings;
             this.patterns = (BossPattern[])patterns.Clone();
             this.random = random ?? throw new ArgumentNullException(nameof(random));
+            if (enragedOnly != null)
+            {
+                foreach (BossPattern p in enragedOnly)
+                {
+                    if (Array.IndexOf(this.patterns, p) < 0) throw new ArgumentException("enragedOnly: not in patterns " + p);
+                    if (!this.enragedOnly.Contains(p)) this.enragedOnly.Add(p);
+                }
+                if (this.patterns.Length - this.enragedOnly.Count < 2) throw new ArgumentException("patterns: two or more before enrage");
+            }
         }
+
+        readonly System.Collections.Generic.List<BossPattern> enragedOnly = new System.Collections.Generic.List<BossPattern>();
+        readonly System.Collections.Generic.List<int> pool = new System.Collections.Generic.List<int>();
 
         public bool Enraged { get; private set; }
         /// <summary>고르는 패턴 수.</summary>
@@ -130,13 +161,15 @@ namespace Game.Rules
             float max = Enraged ? settings.EnragedIdleMax : settings.IdleMax;
             float idle = min + (max - min) * random.NextFloat();
 
-            int pattern;
-            if (last < 0) pattern = random.Next(patterns.Length);
-            else
+            // 고를 수 있는 패턴(직전 패턴 · 격노 전의 격노 전용 빼고) 중 하나. 격노 전용이 없으면 예전 규칙(직전을 뛴 번호)과 같은 결과
+            pool.Clear();
+            for (int i = 0; i < patterns.Length; i++)
             {
-                pattern = random.Next(patterns.Length - 1);
-                if (pattern >= last) pattern++;
+                if (i == last) continue;
+                if (!Enraged && enragedOnly.Contains(patterns[i])) continue;
+                pool.Add(i);
             }
+            int pattern = pool[random.Next(pool.Count)];
             last = pattern;
             return new BossStep(idle, patterns[pattern]);
         }

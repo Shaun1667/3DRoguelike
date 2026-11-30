@@ -288,9 +288,9 @@ namespace Game.Tests
                 Assert.That(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(tuning.dungeons[i].entrancePrefab), Is.Not.Null, tuning.dungeons[i].displayName);
                 Assert.That(tuning.dungeons[i].interiorTheme, Is.Not.Null, tuning.dungeons[i].displayName);
             }
-            // 보스: 오염 지대 = 변이 호랑이(2026-11-30 사용자 결정), 시설 = 아직 비움(프로토타입 E-06 준비 중 — 보스 방도 일반 적)
+            // 보스: 오염 지대 = 변이 호랑이, 시설 = 프로토타입 E-06(2026-11-30 사용자 결정, 3-14)
             Assert.That(tuning.dungeons[2].boss, Is.InstanceOf<TigerBossTuning>(), "오염된 정수장 = 변이 호랑이");
-            Assert.That(tuning.dungeons[3].boss, Is.Null, "시설 보스는 비움");
+            Assert.That(tuning.dungeons[3].boss, Is.InstanceOf<E06BossTuning>(), "연구동 = 프로토타입 E-06");
             Assert.That(tuning.dungeons[2].interiorTheme.displayName, Is.EqualTo("오염된 정수장"));
             Assert.That(tuning.dungeons[3].interiorTheme.displayName, Is.EqualTo("Evolution 연구동"));
             Assert.That(tuning.nextRegionLabel, Is.EqualTo("엔딩 — 준비 중"), "마지막 관문(시설 던전 뒤)");

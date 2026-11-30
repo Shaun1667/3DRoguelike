@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02807d820f247a94eaa2d3f0395bd2f7, type: 3}
+  m_Name: E06BossTuning
+  m_EditorClassIdentifier: Game.Runtime::Game.E06BossTuning
+  displayName: "\uD504\uB85C\uD1A0\uD0C0\uC785 E-06"
+  enragedLabel: "\uACFC\uBD80\uD558"
+  prefab: {fileID: 6679157194953777891, guid: 12ecfcc9789775143b8bb867ec99e404, type: 3}
+  intro: {fileID: 0}
+  maxHealth: 800
+  experience: 70
+  hitFlashTime: 0.08
+  introTime: 2.5
+  fightDelay: 0.8
+  turnSpeed: 200
+  idleTime: {x: 1, y: 1.6}
+  enragedIdleTime: {x: 0.6, y: 1}
+  enrageHealthRatio: 0.5
+  bodyRadius: 0.8
+  contactDamage: 8
+  contactName: "\uBAB8\uD1B5 \uBC00\uCE58\uAE30"
+  modelScale: 2.3
+  corpseTime: 4
+  keepDistance: {x: 6, y: 12}
+  walkSpeed: 2.2
+  strafeSpeed: 3
+  contactHeight: 2
+  contactPush: 7
+  enragedTempo: 1.2
+  targetCenterHeight: 0.9
+  beamAimTime: 1
+  beamReaimTime: 0.7
+  beams: 1
+  enragedBeams: 2
+  beamWidth: 1.4
+  beamTime: 0.5
+  beamRange: 40
+  beamDamage: 30
+  beamPush: 8
+  beamRecover: 1
+  beamShake: 0.5
+  beamName: "\uB808\uC774\uC800\uD3EC"
+  bursts: 3
+  enragedBursts: 4
+  burstAimTime: 0.45
+  burstShots: 3
+  shotInterval: 0.12
+  burstGap: 0.35
+  bulletDamage: 8
+  bulletSpeed: 20
+  bulletRange: 35
+  bulletHitRadius: 0.45
+  burstSpread: 3
+  strafeRecover: 0.6
+  rifleName: "\uC18C\uCD1D \uC5F0\uC0AC"
+  shieldTime: 4
+  enragedShieldTime: 5
+  shieldArc: 140
+  shieldTurnSpeed: 55
+  shieldShotInterval: 1
+  shieldRecover: 0.9
+  shieldShotName: "\uBC29\uD328 \uC0AC\uACA9"
+  gridSpacing: 3.2
+  gridLineWidth: 1
+  gridWarnTime: 1.2
+  gridActiveTime: 0.4
+  gridWaves: 2
+  gridDamage: 20
+  gridJumpClearance: 0.4
+  gridRecover: 0.8
+  gridName: "\uB808\uC774\uC800 \uACA9\uC790"
+  entranceTime: 2.2
+  entranceShake: 0.35

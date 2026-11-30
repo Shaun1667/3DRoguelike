@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e385d754359d7c4c990563c9f583a5a, type: 3}
+  m_Name: GuardTuning
+  m_EditorClassIdentifier: Game.Runtime::Game.ShooterTuning
+  displayName: "Evolution \uACBD\uBE44\uBCD1"
+  evolvedDisplayName: "Evolution \uACBD\uBE44\uBCD1"
+  maxHealth: 40
+  evolvedHealthMultiplier: 1.8
+  moveSpeed: 3.2
+  turnSpeed: 360
+  repathInterval: 0.2
+  spawnTime: 1
+  extraAttackEvery: 2
+  experience: 6
+  evolvedExperience: 6
+  animalDisplayName: 
+  animalHealthMultiplier: 0.6
+  animalDamageMultiplier: 0.7
+  animalExperience: 1
+  windupLeanAngle: 25
+  strikeLeanAngle: 20
+  hitFlashTime: 0.08
+  corpseTime: 1
+  evolvedCorpseTime: 2.6
+  keepMin: 8
+  keepMax: 14
+  retreatSpeed: 1.8
+  strafeSpeed: 1.8
+  strafeTime: 1.4
+  stepDistance: 2.5
+  aimTime: 0.5
+  burstShots: 3
+  shotInterval: 0.15
+  burstCooldown: 1.4
+  burstRecover: 0.3
+  magazine: 9
+  reloadTime: 2.2
+  bulletDamage: 5
+  bulletSpeed: 18
+  bulletRange: 30
+  bulletHitRadius: 0.45
+  burstSpread: 2.5
+  targetCenterHeight: 0.9
+  attackName: "\uC18C\uCD1D \uC5F0\uC0AC"

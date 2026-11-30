@@ -987,7 +987,7 @@ MonoBehaviour:
     doorwayCenter: {x: 0, y: 1.5, z: -5.02}
     doorwaySize: {x: 3, y: 3}
     interiorTheme: {fileID: 11400000, guid: 54c982541a572ae4199dc3a424c2e321, type: 2}
-    boss: {fileID: 0}
+    boss: {fileID: 11400000, guid: 3287a29987ce2df45b72293d12f50ce0, type: 2}
   gateAfterEntrance: 70
   entranceRadius: 2.5
   nextRegionLabel: "\uC5D4\uB529 \u2014 \uC900\uBE44 \uC911"

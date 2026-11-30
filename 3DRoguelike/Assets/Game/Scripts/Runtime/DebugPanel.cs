@@ -19,8 +19,8 @@ namespace Game
         /// <summary>EnemySpecies 순서(새 종 = 끝에 한 줄).</summary>
         private static readonly string[] SpeciesNames = { "오소리", "멧돼지", "멧토끼", "두꺼비", "너구리", "여우", "늑대", "삵", "담비", "산양", "호랑이", "곰", "수달" };
         /// <summary>소환 모습 고르기(① · ② · ③ 순서).</summary>
-        private static readonly EnemyGrade[] SummonGrades = { EnemyGrade.Animal, EnemyGrade.Mutant, EnemyGrade.Evolved };
-        private static readonly string[] SummonGradeNames = { "① 동물", "② Mutant", "③ E 개체" };
+        private static readonly EnemyGrade[] SummonGrades = { EnemyGrade.Animal, EnemyGrade.Mutant, EnemyGrade.Evolved, EnemyGrade.Suit };
+        private static readonly string[] SummonGradeNames = { "① 동물", "② Mutant", "③ E 개체", "⑤ 수트" };
 
         private static DebugPanel instance;
 

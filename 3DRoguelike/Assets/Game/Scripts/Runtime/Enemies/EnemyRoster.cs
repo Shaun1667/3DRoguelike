@@ -24,6 +24,8 @@ namespace Game
             public GameObject evolvedPrefab;
             [Tooltip("① 동물(3-12). 비면 ②")]
             public GameObject animalPrefab;
+            [Tooltip("⑤ 수트 사격병(3-14). 비면 ②. 종마다 ⑤ 모델이 생기기 전에는 Evolution 경비병(늑대 ⑤)이 대신한다(SuitShooterSetup.Suits)")]
+            public GameObject suitPrefab;
             [Tooltip("한 번 뽑히면 방 적 수(자리)에서 이만큼 쓴다")]
             [Min(1)] public int slots;
             [Tooltip("한 번 뽑히면 나오는 마릿수(떼) 최소 · 최대")]
@@ -133,9 +135,9 @@ namespace Game
             },
             new Stage
             {
-                // Evolution 시설: ⑤(미래형 수트 + 총) 모델 전까지 임시로 ③ E 개체(두 발, 진짜 ③ 모델이 있는 6종) — 정한 것(Claude, 확인 필요)
-                name = "Evolution 시설 던전 (+ 그 앞 길) — 임시: ⑤ 모델 전까지 ③ E 개체", mainGrade = EnemyGrade.Evolved, mixGrade = EnemyGrade.Evolved, evolvedChance = 0f,
-                weights = new[] { W(EnemySpecies.Badger, 3), W(EnemySpecies.Fox, 3), W(EnemySpecies.RaccoonDog, 2), W(EnemySpecies.Hare, 2), W(EnemySpecies.Boar, 2), W(EnemySpecies.Toad, 2) },
+                // Evolution 시설(3-14, 2026-11-30): ⑤ 수트 사격병 주로 + ③ E 개체 25%(길 위도). 떼(3~5) 종은 빼 사격병이 한 번에 많이 나오지 않게 — 정한 것(Claude, 확인 필요)
+                name = "Evolution 시설 던전 (+ 그 앞 길) — ⑤ 수트 사격병 주로 · ③ 간간히", mainGrade = EnemyGrade.Suit, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.25f, roadMixChance = 0.25f,
+                weights = new[] { W(EnemySpecies.Badger, 3), W(EnemySpecies.Fox, 3), W(EnemySpecies.Boar, 2), W(EnemySpecies.Toad, 2) },
                 healthScale = 1.5f, damageScale = 1.3f,
             },
         };
@@ -193,7 +195,10 @@ namespace Game
         public GameObject PrefabFor(EnemyKind kind)
         {
             if (!TryGetEntry(kind.Species, out SpeciesEntry entry)) return null;
-            GameObject prefab = kind.Grade == EnemyGrade.Evolved ? entry.evolvedPrefab : kind.Grade == EnemyGrade.Animal ? entry.animalPrefab : entry.mutantPrefab;
+            GameObject prefab = kind.Grade == EnemyGrade.Evolved ? entry.evolvedPrefab
+                : kind.Grade == EnemyGrade.Animal ? entry.animalPrefab
+                : kind.Grade == EnemyGrade.Suit ? entry.suitPrefab
+                : entry.mutantPrefab;
             return prefab != null ? prefab : entry.mutantPrefab;
         }
 
@@ -212,7 +217,7 @@ namespace Game
         }
 
         /// <summary>프리팹 · 인스턴스 이름의 모습 글(① Animal · ② Mutant · ③ E).</summary>
-        public static string GradeLabel(EnemyGrade grade) => grade == EnemyGrade.Evolved ? "E" : grade == EnemyGrade.Animal ? "Animal" : "Mutant";
+        public static string GradeLabel(EnemyGrade grade) => grade == EnemyGrade.Evolved ? "E" : grade == EnemyGrade.Animal ? "Animal" : grade == EnemyGrade.Suit ? "Suit" : "Mutant";
 
         /// <summary>떼 하나를 가운데 둘레에 내보낸다(길 위 무리 · 디버그 소환). 모두 가운데의 플레이어 쪽을 본다.</summary>
         public List<Enemy> SpawnGroup(EnemyKind kind, int size, Vector3 center, Quaternion rotation, Transform parent)

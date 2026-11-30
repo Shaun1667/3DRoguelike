@@ -31,12 +31,13 @@ namespace Game.Rules
         Mutant,  // ② 네 발, 본능
         Evolved, // ③ E 개체, 두 발
         Animal,  // ① 동물(3-12)
+        Suit,    // ⑤ 거의 인간 · 미래형 수트 + 총(3-14, Evolution 시설) — 행동은 사격(Shooter)
     }
 
     public static class EnemyGrades
     {
-        /// <summary>진화 단계 번호(① 동물 = 1 · ② Mutant = 2 · ③ E 개체 = 3).</summary>
-        public static int Step(EnemyGrade grade) => grade == EnemyGrade.Animal ? 1 : grade == EnemyGrade.Mutant ? 2 : 3;
+        /// <summary>진화 단계 번호(① 동물 = 1 · ② Mutant = 2 · ③ E 개체 = 3 · ⑤ 수트 = 5).</summary>
+        public static int Step(EnemyGrade grade) => grade == EnemyGrade.Animal ? 1 : grade == EnemyGrade.Mutant ? 2 : grade == EnemyGrade.Suit ? 5 : 3;
     }
 
     /// <summary>나올 적 하나의 종류: 종 + 모습.</summary>

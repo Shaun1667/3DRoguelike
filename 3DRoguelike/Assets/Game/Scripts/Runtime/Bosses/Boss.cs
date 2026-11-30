@@ -118,7 +118,7 @@ namespace Game
             ArenaCenter = new Vector3(center.x, transform.position.y, center.z);
             ArenaHalf = new Vector2(Mathf.Max(0f, half.x), Mathf.Max(0f, half.y));
             GroundY = transform.position.y;
-            planner = new BossPatternPlanner(Tuning.ToPatternSettings(), Tuning.Patterns, random);
+            planner = new BossPatternPlanner(Tuning.ToPatternSettings(), Tuning.Patterns, Tuning.EnragedOnlyPatterns, random);
             // 몸은 플레이어를 밀지 않는다(돌진 · 착지에 끌려가지 않게) — 몸통 피해는 거리로 본다. 근접 · 총 판정은 그대로 맞는다
             var playerBody = target != null ? target.GetComponent<CharacterController>() : null;
             if (playerBody != null && bodyCollider != null) Physics.IgnoreCollision(bodyCollider, playerBody, true);

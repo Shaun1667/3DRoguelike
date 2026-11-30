@@ -60,6 +60,7 @@ namespace Game.EditorTools
 
             BearBossSetup.Run(warning); // 반달가슴곰(숲 던전 1) — 짧은 등장(이름 + 포효 + 흔들림), 연출 타임라인 없음
             TigerBossSetup.Run(warning); // 변이 호랑이(오염 지대 던전 — 오염된 정수장) — 곰과 같은 짧은 등장, 호랑이 ② 모델 · 동작
+            E06BossSetup.Run(warning); // 프로토타입 E-06(Evolution 시설 연구동, 3-14) — 늑대 ⑤ 수트 모델 · 사격 동작(SuitShooterSetup)
             return tuning;
         }
 

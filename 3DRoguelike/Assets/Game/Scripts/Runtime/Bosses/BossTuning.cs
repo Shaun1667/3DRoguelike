@@ -49,6 +49,9 @@ namespace Game
         /// <summary>이 보스가 고르는 패턴(<see cref="BossPatternSets"/>, 순서가 시드 결과를 정한다).</summary>
         public abstract BossPattern[] Patterns { get; }
 
+        /// <summary>격노 뒤에만 고르는 패턴(<see cref="Patterns"/> 안의 것, E-06 레이저 격자). 기본 없음.</summary>
+        public virtual BossPattern[] EnragedOnlyPatterns => BossPatternSets.None;
+
         public BossPatternSettings ToPatternSettings()
         {
             return new BossPatternSettings(idleTime.x, idleTime.y, enragedIdleTime.x, enragedIdleTime.y, enrageHealthRatio);

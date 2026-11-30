@@ -142,12 +142,12 @@ namespace Game.Tests
         }
 
         [Test]
-        public void PollutedDungeon_HasTigerBoss_FacilityStillEmpty()
+        public void PollutedDungeon_HasTigerBoss_FacilityHasE06()
         {
             var world = AssetDatabase.LoadAssetAtPath<WorldTuning>("Assets/Game/Data/WorldTuning.asset");
             Assert.That(world.dungeons[2].boss, Is.SameAs(Tuning), "오염된 정수장 = 변이 호랑이");
             Assert.That(world.dungeons[2].boss.intro, Is.Null, "짧은 등장");
-            Assert.That(world.dungeons[3].boss, Is.Null, "시설 보스(E-06)는 아직");
+            Assert.That(world.dungeons[3].boss, Is.InstanceOf<E06BossTuning>(), "시설 보스 = 프로토타입 E-06(3-14)");
         }
 
         static Vector3 RenderedSize(GameObject prefab)

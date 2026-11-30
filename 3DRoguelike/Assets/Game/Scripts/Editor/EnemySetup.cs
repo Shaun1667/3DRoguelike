@@ -192,6 +192,8 @@ namespace Game.EditorTools
                 Debug.LogWarning($"[EnemySetup] {species} ②: 리그가 든 모델이 없어(스킨 메시 없음) 같은 행동 {standIn} ②가 대신합니다.");
                 SetPrefab(roster, species, EnemyGrade.Mutant, LoadPrefab(standIn, EnemyGrade.Mutant));
             }
+            // ⑤ 수트 사격병(3-14): Evolution 경비병(늑대 ⑤ 모델 · Humanoid 동작 · 미래형 소총) — 구성 표의 ⑤ 칸을 채운다
+            SuitShooterSetup.Run(roster, warning);
             EditorUtility.SetDirty(roster);
             AssetDatabase.SaveAssets();
             Debug.Log("[EnemySetup] 적 13종(기존 6종 ①②③ + 새 7종 ①②, ③는 같은 행동 기존 종으로 대신) 프리팹 32개 · 구성 표: " + RosterPath);
