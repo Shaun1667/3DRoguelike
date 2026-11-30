@@ -9,7 +9,7 @@ namespace Game.EditorTools
     /// 보스 프리팹 · 수치 에셋 · 깃털 프리팹을 만든다(Setup Floor가 부른다). 여러 번 실행해도 결과가 같다.
     /// 수치 에셋은 없을 때만 만들고 값을 덮어쓰지 않는다(프리팹 연결만 고친다). 던전에 보스를 붙이는 것은 `WorldTuning.dungeons[].boss`(데이터).
     /// 까치(도시 던전): 모델(예전 까치 보스전, main에서 가져옴)이 `Art/Bosses/Magpie`에 있으면 그것을, 없으면 임시 도형을 Body 아래에 둔다.
-    /// 반달가슴곰(숲 던전 1): <see cref="BearBossSetup"/>.
+    /// 반달가슴곰(숲 던전 1): <see cref="BearBossSetup"/>. 변이 호랑이(오염 지대 던전): <see cref="TigerBossSetup"/>.
     /// 새 보스 = 수치 클래스 + 에셋 하나 + 패턴 클래스(Boss 이어받기) + 여기서 부르는 프리팹 한 벌.
     /// </summary>ummary>
     public static class BossSetup
@@ -59,6 +59,7 @@ namespace Game.EditorTools
             Debug.Log($"[BossSetup] 보스 프리팹 {PrefabPath} · 수치 {TuningPath} · 모델 {(HasModel ? "까치 VARCO" : "임시 도형(모델 없음: " + ModelFolder + ")")}");
 
             BearBossSetup.Run(warning); // 반달가슴곰(숲 던전 1) — 짧은 등장(이름 + 포효 + 흔들림), 연출 타임라인 없음
+            TigerBossSetup.Run(warning); // 변이 호랑이(오염 지대 던전 — 오염된 정수장) — 곰과 같은 짧은 등장, 호랑이 ② 모델 · 동작
             return tuning;
         }
 

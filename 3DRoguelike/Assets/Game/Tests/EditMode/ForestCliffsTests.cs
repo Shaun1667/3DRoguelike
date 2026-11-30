@@ -97,8 +97,12 @@ namespace Game.Tests
                 }
             }
             Assert.That(used.Count, Is.EqualTo(Ids.Length), "13종 모두 쓰임");
+            // 길가 지형 지역(도시 · 시설)은 바위산 없음. 골짜기 지역(오염 지대, 2026-11-30)은 같은 띠를 오염 색조 프리팹으로(WorldTests.WorldTuning_LateRegionsTable)
             for (int i = 1; i < tuning.regions.Length; i++)
-                Assert.That(tuning.regions[i].cliffs == null || tuning.regions[i].cliffs.Length == 0, Is.True, "도시 경계는 그대로");
+            {
+                if (!tuning.regions[i].HasOwnGround) continue;
+                Assert.That(tuning.regions[i].cliffs == null || tuning.regions[i].cliffs.Length == 0, Is.True, $"{tuning.regions[i].displayName} 경계는 그대로");
+            }
         }
 
         /// <summary>같은 값이면 같은 배치(Setup World를 다시 돌려도 같다).</summary>

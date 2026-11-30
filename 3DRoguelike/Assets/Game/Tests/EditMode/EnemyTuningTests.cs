@@ -2,6 +2,7 @@ using System.Linq;
 using Game.Rules;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 
 namespace Game.Tests
 {
@@ -306,7 +307,7 @@ namespace Game.Tests
                 Assert.That(entry.animalPrefab.GetComponent<Enemy>().Grade, Is.EqualTo(EnemyGrade.Animal));
                 Assert.That(entry.animalPrefab.name, Is.EqualTo($"{entry.species}_Animal"));
             }
-            // 새 종의 ② · ③는 같은 행동 기존 종으로 대신(3-12)
+            // 새 종의 ③는 같은 행동 기존 종으로 대신(3-12). ②는 2026-11-30부터 자기 모델(Art/Enemies/MutantNew) — 리그(스킨 메시) 없는 파일은 아직 대역
             foreach ((EnemySpecies species, EnemySpecies standIn) in new[]
             {
                 (EnemySpecies.Wolf, EnemySpecies.Badger), (EnemySpecies.LeopardCat, EnemySpecies.Hare), (EnemySpecies.Marten, EnemySpecies.Hare),
@@ -315,16 +316,32 @@ namespace Game.Tests
             {
                 roster.TryGetEntry(species, out EnemyRoster.SpeciesEntry entry);
                 roster.TryGetEntry(standIn, out EnemyRoster.SpeciesEntry stand);
-                Assert.That(entry.mutantPrefab, Is.SameAs(stand.mutantPrefab), $"{species} ② = {standIn} ②");
                 Assert.That(entry.evolvedPrefab, Is.SameAs(stand.evolvedPrefab), $"{species} ③ = {standIn} ③");
                 Assert.That(entry.animalPrefab.GetComponent<Enemy>().GetType(), Is.EqualTo(stand.mutantPrefab.GetComponent<Enemy>().GetType()), "행동 클래스가 같다");
+                Assert.That(entry.mutantPrefab.GetComponent<Enemy>().GetType(), Is.EqualTo(stand.mutantPrefab.GetComponent<Enemy>().GetType()), "②도 같은 행동");
+                string file = species == EnemySpecies.Bear ? "BearCommon_Mutant" : $"{species}_Mutant"; // 곰은 보스 파일과 이름이 겹치지 않게
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Art/Enemies/MutantNew/{file}.fbx");
+                if (model != null && model.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
+                {
+                    Assert.That(entry.mutantPrefab.name, Is.EqualTo($"{species}_Mutant"), $"{species} ② = 자기 모델");
+                    Assert.That(entry.mutantPrefab.GetComponentInChildren<Animator>(true).runtimeAnimatorController.name, Is.EqualTo($"{species}_Mutant"));
+                }
+                else Assert.That(entry.mutantPrefab, Is.SameAs(stand.mutantPrefab), $"{species} ② = {standIn} ②(리그 모델 없음)");
             }
 
             (float evolved, (EnemySpecies, int)[] weights)[] stages =
             {
                 (0.15f, EnemyMixTests.ForestRooms),
                 (0.25f, new[] { (EnemySpecies.RaccoonDog, 2), (EnemySpecies.Fox, 3), (EnemySpecies.Boar, 1), (EnemySpecies.Toad, 1) }),
-                (0.5f, new[] { (EnemySpecies.Badger, 2), (EnemySpecies.Hare, 1), (EnemySpecies.Boar, 2), (EnemySpecies.Toad, 2) }),
+                // 오염 지대(2026-11-30): ② Mutant 전부 · 섞기 0, 13종
+                (0f, new[]
+                {
+                    (EnemySpecies.Badger, 4), (EnemySpecies.Wolf, 4), (EnemySpecies.Fox, 3), (EnemySpecies.RaccoonDog, 2), (EnemySpecies.Hare, 3),
+                    (EnemySpecies.LeopardCat, 2), (EnemySpecies.Marten, 2), (EnemySpecies.Boar, 3), (EnemySpecies.Goral, 2), (EnemySpecies.Tiger, 2),
+                    (EnemySpecies.Bear, 1), (EnemySpecies.Toad, 4), (EnemySpecies.Otter, 3),
+                }),
+                // Evolution 시설(임시): ③ E 개체 — ⑤ 모델이 생기면 바꿈
+                (0f, new[] { (EnemySpecies.Badger, 3), (EnemySpecies.Fox, 3), (EnemySpecies.RaccoonDog, 2), (EnemySpecies.Hare, 2), (EnemySpecies.Boar, 2), (EnemySpecies.Toad, 2) }),
             };
             Assert.That(roster.stages.Length, Is.EqualTo(stages.Length));
             for (int i = 0; i < stages.Length; i++)
@@ -334,8 +351,19 @@ namespace Game.Tests
             }
             // 숲(3-12): ① 동물 주로 · ② Mutant 15%(길 위도), 앞 방(시작 방에서 1)은 돌진 4종 없음, 길 위는 방과 같은 비중. 단계 2 · 3은 ② 주로 · ③ 섞기 · 길 위 0(그대로)
             Assert.That((roster.stages[0].mainGrade, roster.stages[0].mixGrade, roster.stages[0].roadMixChance), Is.EqualTo((EnemyGrade.Animal, EnemyGrade.Mutant, 0.15f)));
-            for (int i = 1; i < stages.Length; i++)
+            for (int i = 1; i < 3; i++)
                 Assert.That((roster.stages[i].mainGrade, roster.stages[i].mixGrade, roster.stages[i].roadMixChance), Is.EqualTo((EnemyGrade.Mutant, EnemyGrade.Evolved, 0f)), $"단계 {i + 1}");
+            Assert.That((roster.stages[3].mainGrade, roster.stages[3].evolvedChance, roster.stages[3].roadMixChance), Is.EqualTo((EnemyGrade.Evolved, 0f, 0f)), "시설(임시) = ③ 전부");
+            // 지역 단계 배율: 숲 · 도시 1(그대로), 오염 지대 체력 ×1.3 · 피해 ×1.2, 시설 ×1.5 · ×1.3, 표보다 뒤는 마지막
+            Assert.That(roster.StageScale(0), Is.EqualTo((1f, 1f)));
+            Assert.That(roster.StageScale(1), Is.EqualTo((1f, 1f)));
+            Assert.That(roster.StageScale(2), Is.EqualTo((1.3f, 1.2f)));
+            Assert.That(roster.StageScale(3), Is.EqualTo((1.5f, 1.3f)));
+            Assert.That(roster.StageScale(9), Is.EqualTo(roster.StageScale(3)));
+            Assert.That(roster.StageScale(-1), Is.EqualTo(roster.StageScale(0)));
+            // 시설 임시 종은 진짜 ③ 모델이 있는 6종만(새 7종 ③은 대역)
+            foreach (EnemyRoster.Weight w in roster.stages[3].weights)
+                Assert.That(new[] { EnemySpecies.Badger, EnemySpecies.Fox, EnemySpecies.RaccoonDog, EnemySpecies.Hare, EnemySpecies.Boar, EnemySpecies.Toad }, Does.Contain(w.species));
             Assert.That(roster.stages[0].nearRoomDistance, Is.EqualTo(1));
             Assert.That(roster.stages[0].nearWeights.Select(w => (w.species, w.weight)), Is.EqualTo(EnemyMixTests.ForestNear));
             Assert.That(roster.stages[0].roadWeights.Select(w => (w.species, w.weight)), Is.EqualTo(EnemyMixTests.ForestRooms));

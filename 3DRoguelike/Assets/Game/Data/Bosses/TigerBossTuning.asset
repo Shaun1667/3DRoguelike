@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d25d57d4b00f0634da80fa211d8ed425, type: 3}
+  m_Name: TigerBossTuning
+  m_EditorClassIdentifier: Game.Runtime::Game.TigerBossTuning
+  displayName: "\uBCC0\uC774 \uD638\uB791\uC774"
+  enragedLabel: "\uACA9\uB178"
+  prefab: {fileID: 2517386814673651973, guid: e51872d9481bef84f9d2513ffdc0880f, type: 3}
+  intro: {fileID: 0}
+  maxHealth: 650
+  experience: 60
+  hitFlashTime: 0.08
+  introTime: 2.5
+  fightDelay: 0.8
+  turnSpeed: 120
+  idleTime: {x: 1.1, y: 1.8}
+  enragedIdleTime: {x: 0.6, y: 1}
+  enrageHealthRatio: 0.5
+  bodyRadius: 2
+  contactDamage: 12
+  contactName: "\uBAB8\uD1B5 \uBD80\uB52A\uCE58\uAE30"
+  modelScale: 6
+  corpseTime: 4
+  idleWalkDistance: 8
+  walkSpeed: 1.6
+  runSpeed: 7
+  runTurnSpeed: 260
+  contactHeight: 2.6
+  contactPush: 9
+  enragedTempo: 1.25
+  chargeWindup: 0.8
+  chargeRewindup: 0.6
+  chargeSpeed: 13
+  chargeDistance: 14
+  chargeLaneWidth: 3
+  charges: 2
+  enragedCharges: 3
+  chargeDamage: 25
+  chargePush: 11
+  stunTime: 2.2
+  chargeRecover: 0.6
+  wallShake: 0.9
+  chargeName: "\uB3CC\uC9C4"
+  flankAngle: 75
+  flankDistance: 8
+  flankTime: 1.2
+  pounceWindup: 0.8
+  pounceAirTime: 0.5
+  pounceCrouchClip: 0.8
+  pounceLandClip: 1.3
+  pounceClipLength: 1.9
+  pounceMaxDistance: 14
+  pounceRadius: 3.4
+  enragedPounceRadiusMultiplier: 1.25
+  pounceDamage: 30
+  pouncePush: 16
+  pounceJumpClearance: 0.4
+  pounceRecover: 0.9
+  pounceShake: 0.7
+  pounceName: "\uB36E\uCE58\uAE30"
+  clawStartRange: 5
+  clawApproachTime: 1.8
+  clawWindup: 0.75
+  clawChainWindup: 0.7
+  claws: 2
+  enragedClaws: 3
+  clawRadius: 5
+  clawAngle: 100
+  clawStep: 1.2
+  clawHitClip: 0.33333334
+  clawDamage: 15
+  clawPush: 5
+  clawRecover: 0.8
+  clawName: "\uC55E\uBC1C \uD560\uD034\uAE30"
+  roarWindup: 1.2
+  roarRadius: 6.5
+  enragedRoarRadiusMultiplier: 1.2
+  roarHitClip: 0.7
+  roarClipLength: 1.9
+  roarDamage: 15
+  roarPush: 12
+  roarRecover: 1
+  roarShake: 0.6
+  roarName: "\uC624\uC5FC \uD3EC\uD6A8"
+  puddles: 5
+  enragedPuddles: 8
+  puddleRing: 7.5
+  puddleRadius: 2
+  puddleTime: 6
+  puddleDamage: 5
+  puddleInterval: 1
+  puddleName: "\uC624\uC5FC \uC6C5\uB369\uC774"
+  puddlePrefab: {fileID: 6093201232613000577, guid: 9e2f9e18278f14942a92c4663896d4b8, type: 3}
+  entranceTime: 2
+  entranceShakeWindow: {x: 0.8, y: 1.6}
+  entranceShake: 0.35
+  roarOnEntrance: 1

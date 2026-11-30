@@ -19,6 +19,14 @@ namespace Game.Rules
         GroundCharge,
         /// <summary>곰: 하울링 — 바닥에 원 예고 뒤 포효, 곰 둘레 원 안이면 피해 + 밀림(격노 전환도 이것 한 번).</summary>
         Howl,
+        /// <summary>호랑이: 예고 길 뒤 짧고 빠른 직선 돌진을 연속 2번(격노 3번), 벽에 박으면 기절하고 멈춤.</summary>
+        TigerCharge,
+        /// <summary>호랑이: 옆으로 돌아 들어가 웅크린 뒤 덮치기(예고 원 · 착지 충격).</summary>
+        Pounce,
+        /// <summary>호랑이: 다가와 앞발 연속 할퀴기(부채꼴 2번, 격노 3번 — 매번 다시 겨냥).</summary>
+        ClawFlurry,
+        /// <summary>호랑이: 오염 포효 — 둘레 원 예고 뒤 피해 + 밀림, 둘레에 독 웅덩이를 남김(격노 전환도 이것 한 번).</summary>
+        ToxicRoar,
     }
 
     /// <summary>보스마다 고르는 패턴 목록(순서가 시드 결과를 정한다 — 바꾸지 않는다).</summary>
@@ -28,6 +36,8 @@ namespace Game.Rules
         public static readonly BossPattern[] Magpie = { BossPattern.Charge, BossPattern.FeatherVolley, BossPattern.Slam };
         /// <summary>반달가슴곰.</summary>
         public static readonly BossPattern[] Bear = { BossPattern.Swipe, BossPattern.RearSlam, BossPattern.GroundCharge, BossPattern.Howl };
+        /// <summary>변이 호랑이(오염 지대 던전 — 오염된 정수장).</summary>
+        public static readonly BossPattern[] Tiger = { BossPattern.TigerCharge, BossPattern.Pounce, BossPattern.ClawFlurry, BossPattern.ToxicRoar };
     }
 
     /// <summary>보스 패턴을 고르는 값(BALANCE 15번). 강화 = 체력 비율 이하가 된 뒤.</summary>

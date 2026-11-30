@@ -18,6 +18,10 @@ MonoBehaviour:
   - {x: 60, y: 240}
   - {x: 40, y: 380}
   - {x: 40, y: 700}
+  - {x: 40, y: 840}
+  - {x: 15, y: 960}
+  - {x: 35, y: 1060}
+  - {x: 35, y: 1290}
   regions:
   - id: Forest
     displayName: "\uC232"
@@ -282,6 +286,10 @@ MonoBehaviour:
       - id: Cliff_BoulderStack
         weight: 15
     cliffClearHalfWidth: 6.5
+    valleyLayers: []
+    valleyPollution: 0
+    tileStartZ: 0
+    skyTint: {r: 0, g: 0, b: 0, a: 0}
   - id: City
     displayName: "\uD3D0\uD5C8 \uB3C4\uC2DC"
     startDistance: 385
@@ -437,6 +445,443 @@ MonoBehaviour:
     cliffFolder: 
     cliffs: []
     cliffClearHalfWidth: 0
+    valleyLayers: []
+    valleyPollution: 0
+    tileStartZ: 0
+    skyTint: {r: 0, g: 0, b: 0, a: 0}
+  - id: Polluted
+    displayName: "\uC624\uC5FC \uC9C0\uB300"
+    startDistance: 715.58545
+    blendDistance: 40
+    ambientColor: {r: 0.47, g: 0.48, b: 0.33, a: 1}
+    fogColor: {r: 0.5, g: 0.55, b: 0.32, a: 1}
+    fogStart: 14
+    fogEnd: 190
+    treeDensity: 0
+    groundLayers: []
+    alphamapResolution: 0
+    roadHalfWidth: 0
+    sideWidth: 0
+    roadWear: 0
+    wearNoiseScale: 0
+    mixAmount: 0
+    mixNoiseScale: 0
+    groundBumps: 0
+    outerRise: 0
+    outerRiseStartWidth: {x: 0, y: 0}
+    layoutSeed: 31
+    prefabFolder: Assets/Game/Prefabs/World/Polluted
+    layoutMargin: {x: 30, y: 18}
+    clearLaneHalfWidth: 4.5
+    streetRows: []
+    props:
+    - every: 16
+      side: {x: 8, y: 22}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: DeadTree_Oak
+        weight: 40
+      - id: DeadTree_Pine
+        weight: 30
+      - id: DeadTree_Mutant
+        weight: 30
+    - every: 9
+      side: {x: 22, y: 50}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: DeadTree_Oak
+        weight: 35
+      - id: DeadTree_Pine
+        weight: 30
+      - id: DeadTree_Mutant
+        weight: 35
+    - every: 26
+      side: {x: 5.5, y: 12}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: Forest/Props/Forest_RustyDrum
+        weight: 1
+    - every: 45
+      side: {x: 5.5, y: 10}
+      yawJitter: 20
+      flipChance: 0.5
+      kinds:
+      - id: Forest/Props/Forest_BarbedFence
+        weight: 1
+    - every: 40
+      side: {x: 7, y: 20}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: City/City_Debris
+        weight: 50
+      - id: City/City_Car
+        weight: 30
+      - id: City/City_Barricade
+        weight: 20
+    - every: 30
+      side: {x: 6, y: 16}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: Forest/Props/Forest_MutantFlower
+        weight: 35
+      - id: Forest/Props/Forest_TentacleVine
+        weight: 35
+      - id: Forest/Props/Forest_GlowMushroom
+        weight: 30
+    - every: 35
+      side: {x: 6, y: 18}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: Forest/Props/Forest_RockPile
+        weight: 50
+      - id: Forest/Props/Forest_RockLarge
+        weight: 50
+    boundaryHalfWidth: 57
+    gateProps:
+    - id: Forest/Props/Forest_BarbedFence
+      position: {x: -4.3, y: 9}
+      yaw: 0
+    - id: Forest/Props/Forest_BarbedFence
+      position: {x: 4.3, y: 9}
+      yaw: 0
+    - id: Forest/Props/Forest_RustyDrum
+      position: {x: 4.6, y: 12.5}
+      yaw: 0
+    - id: Forest/Props/Forest_RustyDrum
+      position: {x: -4.7, y: 14}
+      yaw: 30
+    endProps: []
+    landmarks:
+    - id: Forest/Props/Forest_EvolutionSign
+      routeDistance: 739.58545
+      side: -6.5
+      yaw: 12
+    - id: Forest/Props/Forest_Signpost
+      routeDistance: 905
+      side: 6.5
+      yaw: -10
+    - id: Forest/Props/Forest_EvolutionSign
+      routeDistance: 985
+      side: -7
+      yaw: -12
+    groundCover:
+    - perSquareMeter: 0.025
+      scale: {x: 1, y: 1.8}
+      side: {x: 4.5, y: 35}
+      kinds:
+      - id: Forest/Props/Forest_ToxicPuddle
+        weight: 1
+    - perSquareMeter: 0.03
+      scale: {x: 1.2, y: 1.7}
+      side: {x: 4.5, y: 30}
+      kinds:
+      - id: Forest/Props/Forest_LeafLitter
+        weight: 50
+      - id: Forest/Props/Forest_MossyPebbles
+        weight: 30
+      - id: Forest/Props/Forest_MushroomCluster
+        weight: 20
+    siteClearRadius: 9
+    cliffFolder: Assets/Game/Prefabs/World/Polluted/Cliffs
+    cliffs:
+    - name: Foot
+      front: {x: -2.5, y: -0.5}
+      step: {x: 0.9, y: 1.5}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 30
+      tiltJitter: 5
+      kinds:
+      - id: Cliff_ScreeSlope
+        weight: 30
+      - id: Cliff_RockRidge
+        weight: 20
+      - id: Cliff_BoulderHugeRound
+        weight: 18
+      - id: Cliff_BoulderHugeAngular
+        weight: 18
+      - id: Cliff_BoulderStack
+        weight: 14
+    - name: Wall
+      front: {x: -1, y: 0.5}
+      step: {x: 0.4, y: 0.6}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 15
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_LayeredCliff
+        weight: 20
+      - id: Cliff_CrackedCliff
+        weight: 20
+      - id: Cliff_CliffWithRoots
+        weight: 18
+      - id: Cliff_CliffSlabTall
+        weight: 18
+      - id: Cliff_CliffCorner
+        weight: 14
+    - name: Upper
+      front: {x: 0.5, y: 2.5}
+      step: {x: 0.4, y: 0.6}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 5, y: 10}
+      yawJitter: 20
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_CrackedCliff
+        weight: 22
+      - id: Cliff_LayeredCliff
+        weight: 20
+      - id: Cliff_CliffWithRoots
+        weight: 16
+      - id: Cliff_CliffSlabWide
+        weight: 16
+      - id: Cliff_CliffSlabTall
+        weight: 14
+      - id: Cliff_CliffCorner
+        weight: 12
+    - name: High
+      front: {x: 1.5, y: 4}
+      step: {x: 0.4, y: 0.6}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 11, y: 17}
+      yawJitter: 25
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_CrackedCliff
+        weight: 22
+      - id: Cliff_LayeredCliff
+        weight: 18
+      - id: Cliff_CliffSlabWide
+        weight: 18
+      - id: Cliff_CliffSlabTall
+        weight: 16
+      - id: Cliff_CliffWithRoots
+        weight: 14
+      - id: Cliff_RockSpireCluster
+        weight: 12
+    - name: Top
+      front: {x: 2.5, y: 5.5}
+      step: {x: 0.45, y: 0.7}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 17, y: 23}
+      yawJitter: 30
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_RockSpireCluster
+        weight: 25
+      - id: Cliff_CrackedCliff
+        weight: 20
+      - id: Cliff_LayeredCliff
+        weight: 15
+      - id: Cliff_CliffSlabTall
+        weight: 15
+      - id: Cliff_RockSpire
+        weight: 15
+      - id: Cliff_BoulderStack
+        weight: 10
+    - name: Crest
+      front: {x: 10, y: 18}
+      step: {x: 1, y: 1.8}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 40
+      tiltJitter: 3
+      kinds:
+      - id: Cliff_RockSpireCluster
+        weight: 30
+      - id: Cliff_RockSpire
+        weight: 30
+      - id: Cliff_CrackedCliff
+        weight: 15
+      - id: Cliff_BoulderStack
+        weight: 15
+      - id: Cliff_BoulderHugeAngular
+        weight: 10
+    - name: Back
+      front: {x: 20, y: 32}
+      step: {x: 1.5, y: 3}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 60
+      tiltJitter: 3
+      kinds:
+      - id: Cliff_RockSpireCluster
+        weight: 40
+      - id: Cliff_RockSpire
+        weight: 30
+      - id: Cliff_LayeredCliff
+        weight: 15
+      - id: Cliff_BoulderStack
+        weight: 15
+    cliffClearHalfWidth: 6.5
+    valleyLayers:
+    - Assets/Game/Art/Polluted/Ground/Polluted_Floor.terrainlayer
+    - Assets/Game/Art/Polluted/Ground/Polluted_Trail.terrainlayer
+    - Assets/Game/Art/Polluted/Ground/Polluted_Rock.terrainlayer
+    - Assets/Game/Art/Polluted/Ground/Polluted_Toxic.terrainlayer
+    valleyPollution: 0.6
+    tileStartZ: 805
+    skyTint: {r: 0.72, g: 0.6, b: 0.24, a: 1}
+  - id: Facility
+    displayName: "Evolution \uC2DC\uC124"
+    startDistance: 1030
+    blendDistance: 40
+    ambientColor: {r: 0.5, g: 0.53, b: 0.58, a: 1}
+    fogColor: {r: 0.6, g: 0.64, b: 0.68, a: 1}
+    fogStart: 35
+    fogEnd: 220
+    treeDensity: 0
+    groundLayers:
+    - Assets/Game/Art/Facility/Ground/Facility_Road.terrainlayer
+    - Assets/Game/Art/Facility/Ground/Facility_Side.terrainlayer
+    - Assets/Game/Art/Facility/Ground/Facility_Ground.terrainlayer
+    - Assets/Game/Art/Facility/Ground/Facility_Mix.terrainlayer
+    alphamapResolution: 2048
+    roadHalfWidth: 6
+    sideWidth: 3
+    roadWear: 0.2
+    wearNoiseScale: 0.09
+    mixAmount: 0.25
+    mixNoiseScale: 0.06
+    groundBumps: 0.05
+    outerRise: 5
+    outerRiseStartWidth: {x: 40, y: 30}
+    layoutSeed: 41
+    prefabFolder: Assets/Game/Prefabs/World/Facility
+    layoutMargin: {x: 20, y: 10}
+    clearLaneHalfWidth: 2.5
+    streetRows:
+    - frontOffset: 15.2
+      offsetJitter: 0
+      gap: {x: 0.32, y: 0.36}
+      emptyChance: 0
+      yawJitter: 0
+      kinds:
+      - id: Facility_Wall
+        weight: 1
+    - frontOffset: 10.5
+      offsetJitter: 0.5
+      gap: {x: 8, y: 30}
+      emptyChance: 0.55
+      yawJitter: 4
+      kinds:
+      - id: Facility_Container
+        weight: 70
+      - id: Facility_ContainerStack
+        weight: 30
+    - frontOffset: 19
+      offsetJitter: 1.5
+      gap: {x: 3, y: 9}
+      emptyChance: 0.25
+      yawJitter: 5
+      kinds:
+      - id: Facility_ContainerStack
+        weight: 50
+      - id: Facility_Container
+        weight: 50
+    props:
+    - every: 35
+      side: {x: 5.2, y: 8.5}
+      yawJitter: 25
+      flipChance: 0.5
+      kinds:
+      - id: City/City_Barrier
+        weight: 60
+      - id: Forest/Props/Forest_BarbedFence
+        weight: 40
+    boundaryHalfWidth: 16
+    gateProps:
+    - id: City/City_Barrier
+      position: {x: -4.6, y: 18}
+      yaw: 0
+    - id: City/City_Barrier
+      position: {x: 4.6, y: 18}
+      yaw: 0
+    - id: Facility_GuardPost
+      position: {x: -10, y: 24}
+      yaw: 90
+    - id: Facility_GuardPost
+      position: {x: 10, y: 24}
+      yaw: -90
+    - id: Facility_LightTower
+      position: {x: -12.5, y: 30}
+      yaw: 0
+    - id: Facility_LightTower
+      position: {x: 12.5, y: 30}
+      yaw: 0
+    - id: Forest/Props/Forest_EvolutionSign
+      position: {x: 6.8, y: 15}
+      yaw: -15
+    endProps:
+    - id: Facility_Wall
+      position: {x: -12, y: 2}
+      yaw: 0
+    - id: Facility_Wall
+      position: {x: -6, y: 2}
+      yaw: 0
+    - id: Facility_Wall
+      position: {x: 0, y: 2}
+      yaw: 0
+    - id: Facility_Wall
+      position: {x: 6, y: 2}
+      yaw: 0
+    - id: Facility_Wall
+      position: {x: 12, y: 2}
+      yaw: 0
+    - id: Facility_LightTower
+      position: {x: -13, y: -2}
+      yaw: 0
+    - id: Facility_LightTower
+      position: {x: 13, y: -2}
+      yaw: 0
+    landmarks:
+    - id: Forest/Props/Forest_EvolutionSign
+      routeDistance: 1072
+      side: 7
+      yaw: 0
+    - id: Facility_LightTower
+      routeDistance: 1088
+      side: -12.5
+      yaw: 0
+    - id: Facility_LightTower
+      routeDistance: 1140
+      side: 12.5
+      yaw: 0
+    - id: Facility_GuardPost
+      routeDistance: 1172
+      side: 10.5
+      yaw: 0
+    - id: Facility_LightTower
+      routeDistance: 1190
+      side: -12.5
+      yaw: 0
+    - id: Facility_LightTower
+      routeDistance: 1262
+      side: 12.5
+      yaw: 0
+    groundCover: []
+    siteClearRadius: 0
+    cliffFolder: 
+    cliffs: []
+    cliffClearHalfWidth: 0
+    valleyLayers: []
+    valleyPollution: 0
+    tileStartZ: 0
+    skyTint: {r: 0.4, g: 0.48, b: 0.6, a: 1}
   valleyHalfWidth: 55
   passHalfWidth: 6
   passLength: 30
@@ -526,9 +971,26 @@ MonoBehaviour:
     doorwaySize: {x: 1.1, y: 2.2}
     interiorTheme: {fileID: 11400000, guid: 90dc63a7fa040c748af93221f420454c, type: 2}
     boss: {fileID: 11400000, guid: 728e2a4c571811048b99df53e7539823, type: 2}
+  - displayName: "\uC624\uC5FC \uC9C0\uB300 \uB358\uC804 \u2014 \uC624\uC5FC\uB41C
+      \uC815\uC218\uC7A5"
+    routeDistance: 945
+    sideOffset: 20
+    entrancePrefab: Assets/Game/Prefabs/World/Polluted/Polluted_PumpHouse.prefab
+    doorwayCenter: {x: -1, y: 1.4, z: -3.52}
+    doorwaySize: {x: 2.4, y: 2.8}
+    interiorTheme: {fileID: 11400000, guid: d67211d10192e29488dc50057ef7519e, type: 2}
+    boss: {fileID: 11400000, guid: 2bcb0d24cd1814a45b3db70101883fd2, type: 2}
+  - displayName: "Evolution \uC2DC\uC124 \u2014 \uC5F0\uAD6C\uB3D9"
+    routeDistance: 1235
+    sideOffset: -14
+    entrancePrefab: Assets/Game/Prefabs/World/Facility/Facility_LabEntrance.prefab
+    doorwayCenter: {x: 0, y: 1.5, z: -5.02}
+    doorwaySize: {x: 3, y: 3}
+    interiorTheme: {fileID: 11400000, guid: 54c982541a572ae4199dc3a424c2e321, type: 2}
+    boss: {fileID: 0}
   gateAfterEntrance: 70
   entranceRadius: 2.5
-  nextRegionLabel: "\uB2E4\uC74C \uC9C0\uC5ED \u2014 \uC900\uBE44 \uC911"
+  nextRegionLabel: "\uC5D4\uB529 \u2014 \uC900\uBE44 \uC911"
   rewardTable: {fileID: 11400000, guid: 31a69e6127ecb214da28346b116bd0d5, type: 2}
   metaTree: {fileID: 11400000, guid: a9b5dd43f86ac484a817f390904be0c1, type: 2}
   evolution: {fileID: 11400000, guid: 7801686de4b10554ca589bcee22323c8, type: 2}
@@ -559,6 +1021,27 @@ MonoBehaviour:
     count: 3
   - routeDistance: 600
     sideOffset: 7
+    count: 4
+  - routeDistance: 775
+    sideOffset: -8
+    count: 3
+  - routeDistance: 830
+    sideOffset: 9
+    count: 4
+  - routeDistance: 880
+    sideOffset: -7
+    count: 4
+  - routeDistance: 922
+    sideOffset: 8
+    count: 4
+  - routeDistance: 1095
+    sideOffset: -6
+    count: 3
+  - routeDistance: 1145
+    sideOffset: 6
+    count: 4
+  - routeDistance: 1195
+    sideOffset: -6
     count: 4
   encounterTriggerRange: 26
   encounterSpread: 3

@@ -557,6 +557,8 @@ namespace Game.EditorTools
         private const string MutantClipFolder = ClipFolder + "/Mutant";
         /// <summary>① 동물(3-12): 모델 · 동작 · 텍스처가 한 폴더(Animal/{종}_Animal.fbx · {종}_Animal@{상태}.fbx · {종}_Animal_tex/). 동작은 Mutant와 같은 방식(Generic).</summary>
         internal const string AnimalFolder = "Assets/Game/Art/Enemies/Animal";
+        /// <summary>② 새 7종(3-12, 2026-11-30): 모델 · 동작 · 텍스처가 한 폴더(MutantNew/{파일}.fbx · {파일}@{상태}.fbx · {파일}_tex/). ①과 같은 Blender 리그 · 방식(Generic, 앞 -Y), 컨트롤러는 ②와 같은 Controllers/{종}_Mutant.controller.</summary>
+        internal const string MutantNewFolder = "Assets/Game/Art/Enemies/MutantNew";
         /// <summary>네 발 컨트롤러를 만드는 동안 동작 파일을 찾는 폴더(② Mutant / ① Animal).</summary>
         private static string quadClipFolder = MutantClipFolder;
         /// <summary>① 동물: 동작이 게임 이동 빠르기보다 느린 종이 많아(작은 동물) 재생 빠르기를 더 올린다. 그 위는 발이 조금 미끄러진다.</summary>
@@ -566,7 +568,7 @@ namespace Game.EditorTools
         private const string MutantWalk = "Walk";
         private const string MutantRun = "Run";
         /// <summary>도는 동작(마지막 프레임 = 첫 프레임). 나머지는 한 번.</summary>
-        private static readonly string[] MutantLoops = { MutantIdle, MutantWalk, MutantRun, EnemyAnim.ChargeState, EnemyAnim.StunState };
+        private static readonly string[] MutantLoops = { MutantIdle, MutantWalk, MutantRun, EnemyAnim.ChargeState, EnemyAnim.StunState, "Stun_Wall" }; // Stun_Wall = 호랑이 보스 벽 기절
         /// <summary>달리기 · 돌진 클립 재생 빠르기 범위(이동 빠르기에 맞추되 이 안에서만).</summary>
         private const float MinMutantRunRate = 0.6f;
         private const float MaxMutantRunRate = 2f;
@@ -634,7 +636,11 @@ namespace Game.EditorTools
         {
             ImportQuadClips(MutantClipFolder, lean: false);
             ImportQuadClips(AnimalFolder, lean: true);
+            ImportQuadClips(MutantNewFolder, lean: true);
         }
+
+        /// <summary>② 새 7종 동작만 가져온다(호랑이 보스 — TigerBossSetup이 같은 클립을 쓴다). 설정이 같으면 다시 가져오지 않는다.</summary>
+        internal static void ImportMutantNewClips() => ImportQuadClips(MutantNewFolder, lean: true);
 
         /// <param name="lean">동작 파일 안의 메시는 쓰지 않는다 — FBX 메시를 빼고 가져오는 설정은 없어서, 노멀 · 탄젠트 · 블렌드 셰이프를 빼고 메시를 압축해 용량만 줄인다(① 동물)</param>
         private static void ImportQuadClips(string folder, bool lean)
@@ -711,6 +717,21 @@ namespace Game.EditorTools
         {
             quadClipFolder = MutantClipFolder;
             return TryBuildQuad(species, EnemyGrade.Mutant, file, modelPath, footSpeed, length, yaw, offset, material, tuning, body, out rig);
+        }
+
+        /// <summary>② 새 7종(3-12): MutantNew/{file}.fbx + MutantNew/{file}@{상태}.fbx, 컨트롤러 Controllers/{종}_Mutant.controller(기존 ②와 같은 구조 · 재생 빠르기 범위).</summary>
+        /// <param name="footSpeed">Blender가 잰 발 빠르기(원본 크기 m/s — 모델 배율을 곱한다). 크기를 바꾸면 재생 빠르기가 저절로 맞춰진다</param>
+        internal static bool TryBuildMutantNew(EnemySpecies species, string file, Vector3 footSpeed, float length, float yaw, Vector3 offset, Material material, EnemyTuning tuning, Transform body, out Rig rig)
+        {
+            quadClipFolder = MutantNewFolder;
+            try
+            {
+                return TryBuildQuad(species, EnemyGrade.Mutant, file, $"{MutantNewFolder}/{file}.fbx", footSpeed, length, yaw, offset, material, tuning, body, out rig);
+            }
+            finally
+            {
+                quadClipFolder = MutantClipFolder;
+            }
         }
 
         /// <summary>① 동물(3-12): Animal/{file}.fbx + Animal/{file}@{상태}.fbx, 컨트롤러 Controllers/{종}_Animal.controller(②와 같은 구조 — 같은 행동의 상태 표).</summary>

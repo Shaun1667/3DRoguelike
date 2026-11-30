@@ -60,6 +60,10 @@ namespace Game
             public Weight[] nearWeights;
             [Tooltip("이 던전 앞 길 위 무리 비중(E 개체 없음). 비면 weights")]
             public Weight[] roadWeights;
+            [Tooltip("이 단계(던전 방 · 그 앞 길 위 무리) 적 체력 배율. 0이면 1(숲 · 도시 그대로)")]
+            [Min(0f)] public float healthScale;
+            [Tooltip("이 단계 적이 주는 피해 배율. 0이면 1")]
+            [Min(0f)] public float damageScale;
         }
 
         public SpeciesEntry[] species =
@@ -117,12 +121,37 @@ namespace Game
             },
             new Stage
             {
-                name = "세 번째 던전 (+ 그 앞 길) — 아직 없음(전 숲 던전 3 단계)", mainGrade = EnemyGrade.Mutant, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.5f,
-                weights = new[] { W(EnemySpecies.Badger, 2), W(EnemySpecies.Hare, 1), W(EnemySpecies.Boar, 2), W(EnemySpecies.Toad, 2) },
+                // 결정 2026-11-30(사용자) "오염지대 에서는 Mutant 개체들이 나오게" — ② 변이 전부 · 섞기 0. 비중 · 배율(체력 ×1.3 · 피해 ×1.2)은 정한 것(Claude, 확인 필요)
+                name = "오염 지대 던전 (+ 그 앞 길) — ② Mutant 전부", mainGrade = EnemyGrade.Mutant, mixGrade = EnemyGrade.Evolved, evolvedChance = 0f,
+                weights = new[]
+                {
+                    W(EnemySpecies.Badger, 4), W(EnemySpecies.Wolf, 4), W(EnemySpecies.Fox, 3), W(EnemySpecies.RaccoonDog, 2), W(EnemySpecies.Hare, 3),
+                    W(EnemySpecies.LeopardCat, 2), W(EnemySpecies.Marten, 2), W(EnemySpecies.Boar, 3), W(EnemySpecies.Goral, 2), W(EnemySpecies.Tiger, 2),
+                    W(EnemySpecies.Bear, 1), W(EnemySpecies.Toad, 4), W(EnemySpecies.Otter, 3),
+                },
+                healthScale = 1.3f, damageScale = 1.2f,
+            },
+            new Stage
+            {
+                // Evolution 시설: ⑤(미래형 수트 + 총) 모델 전까지 임시로 ③ E 개체(두 발, 진짜 ③ 모델이 있는 6종) — 정한 것(Claude, 확인 필요)
+                name = "Evolution 시설 던전 (+ 그 앞 길) — 임시: ⑤ 모델 전까지 ③ E 개체", mainGrade = EnemyGrade.Evolved, mixGrade = EnemyGrade.Evolved, evolvedChance = 0f,
+                weights = new[] { W(EnemySpecies.Badger, 3), W(EnemySpecies.Fox, 3), W(EnemySpecies.RaccoonDog, 2), W(EnemySpecies.Hare, 2), W(EnemySpecies.Boar, 2), W(EnemySpecies.Toad, 2) },
+                healthScale = 1.5f, damageScale = 1.3f,
             },
         };
 
         private static Weight W(EnemySpecies kind, int weight) => new Weight { species = kind, weight = weight };
+
+        /// <summary>
+        /// 단계(던전 순서)의 체력 · 피해 배율(0 = 1). 표보다 뒤 단계는 마지막 단계(<see cref="EnemyMix.Stage"/>와 같은 규칙).
+        /// 내보낸 뒤 <see cref="Enemy.ApplyStageScale"/>로 건다 — 구성 난수는 쓰지 않아 같은 시드면 같은 적.
+        /// </summary>
+        public (float health, float damage) StageScale(int stage)
+        {
+            if (stages == null || stages.Length == 0) return (1f, 1f);
+            Stage s = stages[Mathf.Clamp(stage, 0, stages.Length - 1)];
+            return (s.healthScale > 0f ? s.healthScale : 1f, s.damageScale > 0f ? s.damageScale : 1f);
+        }
 
         public EnemyMix ToMix()
         {

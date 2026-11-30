@@ -52,6 +52,9 @@ namespace Game
         private WorldRoute route;
         private int lastRegion = -1;
         private float atmosphereDistance = float.NaN;
+        /// <summary>지역 하늘 색조를 섞는 하늘 재질 복사본(에셋을 바꾸지 않게). 색조를 가진 지역이 없으면 null.</summary>
+        private Material skyMaterial;
+        private static readonly int SkyTintId = Shader.PropertyToID("_SkyTint");
 
         public RunSession Session { get; private set; }
         public WorldTuning Tuning => tuning;
@@ -84,6 +87,12 @@ namespace Game
             mix = roster.ToMix();
             route = tuning.ToRoute();
             ConnectTerrains();
+            // 지역 하늘 색조(오염 지대 누런 하늘 등): 하늘 재질을 복사해 씁니다 — 에셋(WorldSky)은 그대로
+            if (tuning.HasSkyTints && RenderSettings.skybox != null && RenderSettings.skybox.HasProperty(SkyTintId))
+            {
+                skyMaterial = new Material(RenderSettings.skybox) { name = RenderSettings.skybox.name + " (지역)" };
+                RenderSettings.skybox = skyMaterial;
+            }
 
             int back = Session.ReturnDungeon;
             if (Session.HasWorldSpot)
@@ -164,6 +173,11 @@ namespace Game
             CurrentRun.ReleaseSavePoint(this);
         }
 
+        private void OnDestroy()
+        {
+            if (skyMaterial != null) Destroy(skyMaterial);
+        }
+
         private void Update()
         {
             if (leaving || Session.Stats.Outcome != RunOutcome.Playing) return;
@@ -242,7 +256,9 @@ namespace Game
             started[site] = true;
             Transform points = encounterSites[site];
             IRandom random = new RunRandom(Session.Seed).Create(RandomPurpose.Road, site);
-            List<EnemyPick> picks = EnemyMixPlanner.Pick(mix, tuning.DungeonAhead(site), EnemyPlace.Road, points.childCount, random);
+            int stage = tuning.DungeonAhead(site);
+            List<EnemyPick> picks = EnemyMixPlanner.Pick(mix, stage, EnemyPlace.Road, points.childCount, random);
+            (float healthScale, float damageScale) = roster.StageScale(stage); // 지역 단계 배율(오염 지대부터, 숲 · 도시는 1)
             for (int i = 0; i < picks.Count && i < points.childCount; i++)
             {
                 Vector3 position = points.GetChild(i).position;
@@ -251,6 +267,7 @@ namespace Game
                 foreach (Enemy enemy in roster.SpawnGroup(picks[i].Kind, picks[i].GroupSize, position, facing, transform))
                 {
                     enemy.name = $"{enemy.name}_Road{site}_{i}";
+                    enemy.ApplyStageScale(healthScale, damageScale);
                     Health health = enemy.Health;
                     int experience = enemy.Experience;
                     string source = enemy.DisplayName;
@@ -365,6 +382,7 @@ namespace Game
             RenderSettings.fogColor = air.fogColor;
             RenderSettings.fogStartDistance = air.fogStart;
             RenderSettings.fogEndDistance = air.fogEnd;
+            if (skyMaterial != null) skyMaterial.SetColor(SkyTintId, air.skyTint);
             int region = tuning.RegionAt(along);
             if (region != lastRegion)
             {

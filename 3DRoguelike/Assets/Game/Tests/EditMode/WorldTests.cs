@@ -139,23 +139,36 @@ namespace Game.Tests
         /// 지금 월드(숲 던전 1 → 폐허 도시 → 도시 던전): 숲 던전 1을 깨면 판이 이어지고 관문 1이 열리며,
         /// 도시 던전을 깨면 지역 클리어 — 결과 화면 제목은 "폐허 도시 클리어"(결정 2026-11-25, 사용자).
         /// </summary>
+        /// <summary>
+        /// 지금 월드(숲 던전 1 → 폐허 도시 → 도시 던전 → 오염 지대 → 오염 지대 던전 → Evolution 시설 → 시설 던전): 앞 세 던전은 깨도 판이 이어지고
+        /// 그 뒤 관문이 열리며, 다음 지역이 없는 시설 던전을 깨면 판 클리어 — 결과 화면 제목 "Evolution 시설 클리어"(결정 2026-11-25 · 2026-11-30, 사용자).
+        /// </summary>
         [Test]
-        public void World_ForestThenCityDungeon_ClearsCity()
+        public void World_FourRegions_ClearsAtEvolutionFacility()
         {
             var tuning = AssetDatabase.LoadAssetAtPath<WorldTuning>("Assets/Game/Data/WorldTuning.asset");
             var session = new RunSession(Seed, tuning.dungeons.Length, tuning.LastDungeonOpensRegion);
+            Assert.That(tuning.dungeons.Length, Is.EqualTo(4));
+            Assert.That(tuning.LastDungeonOpensRegion, Is.False, "시설 던전 뒤에는 지역이 없다");
 
-            Assert.That(session.EnterDungeon(0, 100), Is.True);
-            Assert.That(session.FinishDungeon(90, 100f), Is.False, "숲 던전 1: 도시가 열릴 뿐");
-            Assert.That(session.World.IsGateOpen(0), Is.True);
-            Assert.That(session.World.NextDungeon, Is.EqualTo(1));
-            Assert.That(tuning.RegionOfDungeon(session.World.NextDungeon), Is.EqualTo(tuning.RegionOpenedBy(0)), "다음 던전은 열린 지역에");
-
-            Assert.That(session.EnterDungeon(1, 90), Is.True);
-            Assert.That(session.FinishDungeon(60, 400f), Is.True, "도시 던전: 다음 지역이 없어 클리어");
+            string[] opened = { "폐허 도시", "오염 지대", "Evolution 시설" };
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(session.EnterDungeon(i, 100), Is.True, $"던전 {i + 1}");
+                Assert.That(session.FinishDungeon(90, 100f * (i + 1)), Is.False, $"던전 {i + 1}: 다음 지역이 열릴 뿐");
+                Assert.That(session.World.IsGateOpen(i), Is.True);
+                Assert.That(tuning.regions[tuning.RegionOpenedBy(i)].displayName, Is.EqualTo(opened[i]));
+                Assert.That(tuning.RegionOfDungeon(session.World.NextDungeon), Is.EqualTo(tuning.RegionOpenedBy(i)), "다음 던전은 열린 지역에");
+                Assert.That(session.Stats.Outcome, Is.EqualTo(RunOutcome.Playing));
+            }
+            Assert.That(session.EnterDungeon(3, 90), Is.True);
+            Assert.That(session.FinishDungeon(60, 900f), Is.True, "시설 던전 = 판 전체 클리어");
             Assert.That(session.Stats.Outcome, Is.EqualTo(RunOutcome.RegionCleared));
-            Assert.That(session.Stats.DungeonsCleared, Is.EqualTo(2));
-            Assert.That(RunResultScreen.TitleFor(session.Stats.Outcome, tuning.ClearedRegionName(session.ReturnDungeon)), Is.EqualTo("폐허 도시 클리어"));
+            Assert.That(session.Stats.DungeonsCleared, Is.EqualTo(4));
+            Assert.That(RunResultScreen.TitleFor(session.Stats.Outcome, tuning.ClearedRegionName(session.ReturnDungeon)), Is.EqualTo("Evolution 시설 클리어"));
+            // 영구 재화 지역 클리어 보너스(3-7)는 판을 끝까지 깬 때 한 번만(지역마다가 아님)
+            var earnings = new MetaEarnings(1, 3, 20, 30);
+            Assert.That(earnings.Earned(session.Stats), Is.EqualTo(4 * 20 + 30));
         }
 
         [Test]
@@ -249,8 +262,11 @@ namespace Game.Tests
 
             Assert.That(tuning, Is.Not.Null);
             // 길(결정 2026-11-25, 사용자: 숲은 1구간만): 숲 4점(관문 1 뒤 약 396 m) + 폐허 도시 1점(북쪽으로 320 m), 합 약 716 m
-            Assert.That(tuning.route.Length, Is.EqualTo(5));
-            Assert.That(tuning.ToRoute().Length, Is.EqualTo(715.6f).Within(1f));
+            // + 오염 지대 3점(도시 끝에서 북쪽 140 m 곧게 → (15, 960) → (35, 1060)) + Evolution 시설 1점((35, 1290)), 합 약 1,310 m(2026-11-30)
+            Assert.That(tuning.route.Length, Is.EqualTo(9));
+            Assert.That(tuning.ToRoute().Length, Is.EqualTo(1310.2f).Within(1f));
+            Assert.That(tuning.ToRoute(5).Length, Is.EqualTo(715.6f).Within(1f), "숲 · 도시 길은 그대로");
+            foreach (UnityEngine.Vector2 point in tuning.route) Assert.That(point.x, Is.InRange(0f, 60f), "길 x 범위 그대로(모든 지형 타일이 같은 x 범위를 써서, 넓어지면 숲 · 도시 타일이 다시 샘플됨)");
             // 나무 자리 고정 기준 = 예전 숲 9점 길(약 1,055 m) · 관문 3 · 비운 자리 17곳
             Assert.That(tuning.treeReference.route.Length, Is.EqualTo(9));
             Assert.That(tuning.treeReference.passDistances, Is.EqualTo(new[] { 370f, 670f, 970f }));
@@ -263,7 +279,21 @@ namespace Game.Tests
             Assert.That(tuning.cliffHeight, Is.EqualTo(28f));
             Assert.That(tuning.cliffWidth, Is.EqualTo(10f));
             // 던전 2개: 숲 던전 1(300 m, 바위 입구) · 도시 던전(630 m 오른쪽 12.5 m, 대피소 프리팹) — 3-8 ⑤
-            Assert.That(tuning.dungeons.Length, Is.EqualTo(2));
+            Assert.That(tuning.dungeons.Length, Is.EqualTo(4));
+            // 오염 지대 던전(945 m 오른쪽 20 m, 펌프장) · Evolution 시설 던전(1,235 m 왼쪽 14 m, 연구동) — 2026-11-30
+            Assert.That((tuning.dungeons[2].routeDistance, tuning.dungeons[2].sideOffset), Is.EqualTo((945f, 20f)));
+            Assert.That((tuning.dungeons[3].routeDistance, tuning.dungeons[3].sideOffset), Is.EqualTo((1235f, -14f)));
+            for (int i = 2; i < 4; i++)
+            {
+                Assert.That(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(tuning.dungeons[i].entrancePrefab), Is.Not.Null, tuning.dungeons[i].displayName);
+                Assert.That(tuning.dungeons[i].interiorTheme, Is.Not.Null, tuning.dungeons[i].displayName);
+            }
+            // 보스: 오염 지대 = 변이 호랑이(2026-11-30 사용자 결정), 시설 = 아직 비움(프로토타입 E-06 준비 중 — 보스 방도 일반 적)
+            Assert.That(tuning.dungeons[2].boss, Is.InstanceOf<TigerBossTuning>(), "오염된 정수장 = 변이 호랑이");
+            Assert.That(tuning.dungeons[3].boss, Is.Null, "시설 보스는 비움");
+            Assert.That(tuning.dungeons[2].interiorTheme.displayName, Is.EqualTo("오염된 정수장"));
+            Assert.That(tuning.dungeons[3].interiorTheme.displayName, Is.EqualTo("Evolution 연구동"));
+            Assert.That(tuning.nextRegionLabel, Is.EqualTo("엔딩 — 준비 중"), "마지막 관문(시설 던전 뒤)");
             Assert.That(tuning.dungeons[0].routeDistance, Is.EqualTo(300f));
             Assert.That(tuning.dungeons[0].HasEntrancePrefab, Is.False, "숲 던전은 바위 입구");
             Assert.That(tuning.dungeons[1].routeDistance, Is.EqualTo(630f));
@@ -273,10 +303,11 @@ namespace Game.Tests
             Assert.That(tuning.gateAfterEntrance, Is.EqualTo(70f));
             Assert.That(tuning.entranceRadius, Is.EqualTo(2.5f));
             // 길 위 무리: 숲 1구간 5곳(결정 2026-11-17 자리 그대로, 자리 2·2·3·3·3) + 폐허 도시 4곳(3-8 ⑤, 자리 3·3·3·4, 도시 던전 단계)
-            float[] encounterDistances = { 38f, 90f, 150f, 205f, 255f, 455f, 510f, 560f, 600f };
-            int[] encounterCounts = { 2, 2, 3, 3, 3, 3, 3, 3, 4 };
-            int[] encounterStages = { 0, 0, 0, 0, 0, 1, 1, 1, 1 };
-            Assert.That(tuning.encounters.Length, Is.EqualTo(9));
+            // + 오염 지대 4곳(775 · 830 · 880 · 922 m, 자리 3 · 4 · 4 · 4) + Evolution 시설 3곳(1,095 · 1,145 · 1,195 m, 자리 3 · 4 · 4) — 2026-11-30
+            float[] encounterDistances = { 38f, 90f, 150f, 205f, 255f, 455f, 510f, 560f, 600f, 775f, 830f, 880f, 922f, 1095f, 1145f, 1195f };
+            int[] encounterCounts = { 2, 2, 3, 3, 3, 3, 3, 3, 4, 3, 4, 4, 4, 3, 4, 4 };
+            int[] encounterStages = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3 };
+            Assert.That(tuning.encounters.Length, Is.EqualTo(16));
             int slots = 0;
             for (int i = 0; i < tuning.encounters.Length; i++)
             {
@@ -285,7 +316,7 @@ namespace Game.Tests
                 Assert.That(tuning.DungeonAhead(i), Is.EqualTo(encounterStages[i]), $"무리 {i} 단계");
                 slots += tuning.encounters[i].count;
             }
-            Assert.That(slots, Is.EqualTo(26));
+            Assert.That(slots, Is.EqualTo(52));
             Assert.That(tuning.encounterTriggerRange, Is.EqualTo(26f));
             Assert.That(tuning.encounterSpread, Is.EqualTo(3f));
             Assert.That(tuning.treeCount, Is.EqualTo(900));
@@ -353,7 +384,8 @@ namespace Game.Tests
             var tuning = AssetDatabase.LoadAssetAtPath<WorldTuning>("Assets/Game/Data/WorldTuning.asset");
             WorldRoute route = tuning.ToRoute();
 
-            Assert.That(tuning.regions.Length, Is.EqualTo(2));
+            Assert.That(tuning.regions.Length, Is.EqualTo(4), "숲 · 폐허 도시 · 오염 지대 · Evolution 시설(2026-11-30)");
+            float cityEnd = tuning.RegionEnd(1, route.Length);
             WorldTuning.Region forest = tuning.regions[0];
             WorldTuning.Region city = tuning.regions[1];
             Assert.That(forest.id, Is.EqualTo("Forest"));
@@ -394,17 +426,17 @@ namespace Game.Tests
             // 결정 2026-11-25(사용자): 숲 던전 1을 깨면 관문 1이 열려 도시로(결과 화면 없음), 도시 던전을 깨면 다음이 열린다 —
             // 다음 지역이 아직 없어 도시 던전이 마지막 던전이고, 깨면 "폐허 도시 클리어"
             Assert.That(tuning.RegionOpenedBy(0), Is.EqualTo(1));
-            Assert.That(tuning.RegionOpenedBy(1), Is.EqualTo(-1), "도시 던전 뒤에는 아직 지역이 없다");
-            Assert.That(tuning.LastDungeonOpensRegion, Is.False, "도시 던전을 깨면 판이 끝난다(클리어)");
+            Assert.That(tuning.RegionOpenedBy(1), Is.EqualTo(2), "도시 던전을 깨면 관문 2 너머 오염 지대(2026-11-30)");
+            Assert.That(tuning.LastDungeonOpensRegion, Is.False, "마지막(시설) 던전을 깨면 판이 끝난다(클리어)");
             Assert.That(tuning.RegionOfDungeon(0), Is.EqualTo(0));
             Assert.That(tuning.RegionOfDungeon(1), Is.EqualTo(1));
             Assert.That(tuning.ClearedRegionName(1), Is.EqualTo("폐허 도시"));
             Assert.That(city.startDistance, Is.GreaterThanOrEqualTo(tuning.GateDistance(0) + tuning.passLength * 0.5f), "고개를 지난 뒤 도시");
-            Assert.That(route.Length - city.startDistance, Is.InRange(300f, 360f), "도시 길 약 330 m(결정 2026-11-25: 예전 990 m의 1/3)");
+            Assert.That(cityEnd - city.startDistance, Is.InRange(300f, 360f), "도시 길 약 330 m(결정 2026-11-25: 예전 990 m의 1/3)");
 
             // 도시 던전 입구: 도시 배치 구간 안 · 관문(입구 + 70 m)은 길 끝 앞, 입구는 보도 밖 앞 줄 건물 자리(경계 벽 안)에서 길을 본다
             WorldTuning.DungeonSite cityDungeon = tuning.dungeons[1];
-            Assert.That(cityDungeon.routeDistance, Is.InRange(city.startDistance + city.layoutMargin.x, route.Length - city.layoutMargin.y));
+            Assert.That(cityDungeon.routeDistance, Is.InRange(city.startDistance + city.layoutMargin.x, cityEnd - city.layoutMargin.y));
             Assert.That(tuning.GateDistance(1), Is.LessThan(route.Length - 5f), "도시 던전 뒤 관문이 길 안에");
             Assert.That(cityDungeon.sideOffset - tuning.entranceRadius, Is.InRange(city.roadHalfWidth, city.roadHalfWidth + city.sideWidth + 0.5f), "들어서는 자리는 보도에서 닿는다");
             Assert.That(cityDungeon.sideOffset, Is.LessThan(city.boundaryHalfWidth));
@@ -415,7 +447,7 @@ namespace Game.Tests
             for (int i = 0; i < tuning.encounters.Length; i++)
             {
                 WorldTuning.EncounterSite site = tuning.encounters[i];
-                if (site.routeDistance < city.startDistance) continue;
+                if (site.routeDistance < city.startDistance || site.routeDistance > cityEnd) continue;
                 cityEncounters++;
                 Assert.That(site.routeDistance, Is.GreaterThan(city.startDistance + city.blendDistance + 14f), $"도시 무리 {i}");
                 Assert.That(site.routeDistance, Is.LessThan(cityDungeon.routeDistance - 20f), $"도시 무리 {i}는 입구 앞");
@@ -431,7 +463,10 @@ namespace Game.Tests
             for (float d = 0f; d <= route.Length; d += 5f)
             {
                 tuning.RegionWeights(d, weights);
-                Assert.That(weights[0] + weights[1], Is.EqualTo(1f).Within(1e-5f), $"길 {d} m");
+                float sum = 0f;
+                foreach (float w in weights) sum += w;
+                Assert.That(sum, Is.EqualTo(1f).Within(1e-5f), $"길 {d} m");
+                if (d > cityEnd) continue; // 오염 지대부터는 도시 무게가 줄어든다
                 Assert.That(weights[1], Is.GreaterThanOrEqualTo(previous), $"길 {d} m");
                 previous = weights[1];
             }
@@ -463,6 +498,107 @@ namespace Game.Tests
             foreach (WorldTuning.PlacedProp piece in city.gateProps) Assert.That(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>($"{city.prefabFolder}/{piece.id}.prefab"), Is.Not.Null, piece.id);
             foreach (WorldTuning.PlacedProp piece in city.endProps) Assert.That(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>($"{city.prefabFolder}/{piece.id}.prefab"), Is.Not.Null, piece.id);
         }
+
+        /// <summary>BALANCE.md 13-3: 오염 지대(지역 3) · Evolution 시설(지역 4, 마지막) 줄 — 2026-11-30 사용자 "다음구역 오염지대와 Evolution 시설 맵 배치".</summary>
+        [Test]
+        public void WorldTuning_LateRegionsTable()
+        {
+            var tuning = AssetDatabase.LoadAssetAtPath<WorldTuning>("Assets/Game/Data/WorldTuning.asset");
+            WorldRoute route = tuning.ToRoute();
+            WorldTuning.Region city = tuning.regions[1];
+            WorldTuning.Region polluted = tuning.regions[2];
+            WorldTuning.Region facility = tuning.regions[3];
+            string PrefabPath(string folder, string id) => id.Contains("/") ? $"Assets/Game/Prefabs/World/{id}.prefab" : $"{folder}/{id}.prefab";
+            void PrefabExists(string folder, string id) => Assert.That(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(PrefabPath(folder, id)), Is.Not.Null, id);
+
+            Assert.That((polluted.id, polluted.displayName), Is.EqualTo(("Polluted", "오염 지대")));
+            Assert.That((facility.id, facility.displayName), Is.EqualTo(("Facility", "Evolution 시설")));
+            // 오염 지대는 예전 길 끝(도시 끝)에서 시작 — 도시 지역 끝이 그대로여야 도시 배치 난수 · 경계 벽이 같다
+            Assert.That(polluted.startDistance, Is.EqualTo(tuning.ToRoute(5).Length));
+            // 지형 타일은 예전 도시 타일 끝(길 끝 z 700 + 여백 105 m)부터 — 도시 타일 크기 · 높이 격자가 그대로
+            Assert.That(polluted.tileStartZ, Is.EqualTo(805f));
+            Assert.That(tuning.TileStartZ(3, route), Is.EqualTo(route.PointAt(facility.startDistance).z));
+            Assert.That(route.PointAt(polluted.startDistance + 89f).x, Is.EqualTo(40f).Within(1e-3f), "도시 타일 안(z 805 m까지)은 길이 곧게 이어진다");
+            Assert.That(tuning.RegionEnd(2, route.Length) - polluted.startDistance, Is.InRange(300f, 350f), "오염 지대 길 약 300~350 m");
+            Assert.That(route.Length - facility.startDistance, Is.InRange(200f, 300f), "시설 앞마당 길 약 200~300 m");
+            Assert.That(facility.startDistance, Is.GreaterThanOrEqualTo(tuning.GateDistance(2) + tuning.passLength * 0.5f), "관문 3 고개를 지난 뒤 시설");
+
+            // 오염 지대: 골짜기 지형 + 오염 바닥 레이어 · 나무 없음(죽은 나무는 소품) · 바위산 띠 = 숲 띠 + 오염 색조 프리팹
+            Assert.That(polluted.HasOwnGround, Is.False);
+            Assert.That(polluted.HasValleyLayers, Is.True);
+            Assert.That(polluted.valleyLayers.Length, Is.EqualTo(4));
+            foreach (string layer in polluted.valleyLayers) Assert.That(AssetDatabase.LoadAssetAtPath<UnityEngine.TerrainLayer>(layer), Is.Not.Null, layer);
+            Assert.That(polluted.valleyPollution, Is.EqualTo(0.6f));
+            Assert.That(polluted.treeDensity, Is.EqualTo(0f));
+            Assert.That(facility.treeDensity, Is.EqualTo(0f));
+            Assert.That(tuning.regions[0].HasValleyLayers, Is.False, "숲 바닥은 그대로");
+            Assert.That(tuning.regions[0].valleyPollution, Is.EqualTo(0f));
+            Assert.That(polluted.cliffFolder, Is.EqualTo("Assets/Game/Prefabs/World/Polluted/Cliffs"));
+            Assert.That(polluted.cliffs.Length, Is.EqualTo(tuning.regions[0].cliffs.Length));
+            foreach (WorldTuning.CliffBand band in polluted.cliffs)
+                foreach (WorldTuning.Pick kind in band.kinds) PrefabExists(polluted.cliffFolder, kind.id);
+            Assert.That(polluted.boundaryHalfWidth, Is.GreaterThan(tuning.valleyHalfWidth), "골짜기 바깥 보이지 않는 벽(섞이는 동안 절벽 위로 나가지 않게)");
+            foreach (WorldTuning.PropScatter scatter in polluted.props)
+            {
+                Assert.That(scatter.side.x, Is.GreaterThan(polluted.clearLaneHalfWidth));
+                Assert.That(scatter.side.y, Is.LessThan(polluted.boundaryHalfWidth));
+                foreach (WorldTuning.Pick kind in scatter.kinds) PrefabExists(polluted.prefabFolder, kind.id);
+            }
+            foreach (WorldTuning.RoadsideProp piece in polluted.landmarks) PrefabExists(polluted.prefabFolder, piece.id);
+            foreach (WorldTuning.PlacedProp piece in polluted.gateProps) PrefabExists(polluted.prefabFolder, piece.id);
+            foreach (WorldTuning.GroundScatter scatter in polluted.groundCover)
+                foreach (WorldTuning.Pick kind in scatter.kinds) PrefabExists(polluted.prefabFolder, kind.id);
+            Assert.That(polluted.endProps == null || polluted.endProps.Length == 0, "끝 막기는 마지막 지역에서만");
+
+            // Evolution 시설: 길가 지형 + 콘크리트 담 줄(경계 벽 안) · 컨테이너 · 조명탑 · 초소, 길 끝 막기
+            Assert.That(facility.HasOwnGround, Is.True);
+            foreach (string layer in facility.groundLayers) Assert.That(AssetDatabase.LoadAssetAtPath<UnityEngine.TerrainLayer>(layer), Is.Not.Null, layer);
+            Assert.That(facility.boundaryHalfWidth, Is.EqualTo(16f));
+            Assert.That(facility.streetRows[0].frontOffset + 0.6f, Is.LessThan(facility.boundaryHalfWidth), "담은 경계 벽 안");
+            Assert.That(facility.streetRows[0].gap.x, Is.GreaterThan(0.3f), "겹침 검사(0.3 m)보다 넓게 — 담이 하나씩 빠지지 않게");
+            foreach (WorldTuning.StreetRow row in facility.streetRows)
+            {
+                Assert.That(row.frontOffset - row.offsetJitter, Is.GreaterThan(facility.roadHalfWidth + facility.sideWidth), "건물 줄은 보도 밖");
+                foreach (WorldTuning.Pick kind in row.kinds) PrefabExists(facility.prefabFolder, kind.id);
+            }
+            foreach (WorldTuning.PropScatter scatter in facility.props)
+                foreach (WorldTuning.Pick kind in scatter.kinds) PrefabExists(facility.prefabFolder, kind.id);
+            foreach (WorldTuning.RoadsideProp piece in facility.landmarks) PrefabExists(facility.prefabFolder, piece.id);
+            foreach (WorldTuning.PlacedProp piece in facility.gateProps) PrefabExists(facility.prefabFolder, piece.id);
+            foreach (WorldTuning.PlacedProp piece in facility.endProps) PrefabExists(facility.prefabFolder, piece.id);
+
+            // 진행: 관문 2 → 오염 지대, 관문 3 → 시설, 시설 던전이 마지막
+            Assert.That(tuning.GateBefore(2), Is.EqualTo(1));
+            Assert.That(tuning.GateBefore(3), Is.EqualTo(2));
+            Assert.That(tuning.RegionOpenedBy(2), Is.EqualTo(3));
+            Assert.That(tuning.RegionOpenedBy(3), Is.EqualTo(-1));
+            Assert.That(tuning.RegionOfDungeon(2), Is.EqualTo(2));
+            Assert.That(tuning.RegionOfDungeon(3), Is.EqualTo(3));
+            Assert.That(tuning.ClearedRegionName(3), Is.EqualTo("Evolution 시설"));
+            Assert.That(tuning.GateDistance(3), Is.LessThan(route.Length), "마지막 관문도 길 안");
+            for (int i = 0; i < tuning.encounters.Length; i++)
+            {
+                WorldTuning.EncounterSite site = tuning.encounters[i];
+                int region = tuning.RegionAt(site.routeDistance);
+                if (region < 2) continue;
+                Assert.That(tuning.DungeonAhead(i), Is.EqualTo(region), $"무리 {i} 단계 = 그 지역 던전");
+                Assert.That(site.routeDistance, Is.GreaterThan(tuning.regions[region].startDistance + tuning.regions[region].blendDistance), $"무리 {i}는 섞는 거리 뒤");
+                if (region == 3) Assert.That(System.Math.Abs(site.sideOffset) + tuning.encounterSpread, Is.LessThanOrEqualTo(facility.roadHalfWidth + facility.sideWidth), $"시설 무리 {i}는 길 · 보도 위");
+            }
+
+            // 분위기: 독성 초록 안개(도시보다 가까이) · 누런 하늘, 숲 · 도시 하늘은 그대로(기본 색조)
+            Assert.That(polluted.fogColor.g, Is.GreaterThan(polluted.fogColor.b + 0.15f), "초록 안개");
+            Assert.That(polluted.fogEnd, Is.LessThan(city.fogEnd));
+            Assert.That(polluted.skyTint.a, Is.GreaterThan(0f));
+            Assert.That(polluted.skyTint.r, Is.GreaterThan(polluted.skyTint.b), "누런 하늘");
+            Assert.That(tuning.AtmosphereAt(100f).skyTint, Is.EqualTo(WorldTuning.NeutralSkyTint));
+            Assert.That(tuning.AtmosphereAt(600f).skyTint, Is.EqualTo(WorldTuning.NeutralSkyTint));
+            Assert.That(tuning.AtmosphereAt(polluted.startDistance - 1f).fogColor, Is.EqualTo(city.fogColor));
+            Assert.That(tuning.AtmosphereAt(polluted.startDistance + polluted.blendDistance).skyTint, Is.EqualTo(polluted.skyTint));
+            Assert.That(tuning.AtmosphereAt(route.Length).fogColor, Is.EqualTo(facility.fogColor));
+            Assert.That(tuning.HasSkyTints, Is.True);
+        }
+
 
         /// <summary>지역 섞기 규칙(표 값과 무관): 시작 전 0, 섞는 거리 끝 1, 세 지역이면 뒤 지역이 앞 지역을 덮는다.</summary>
         [Test]

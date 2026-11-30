@@ -98,7 +98,7 @@ namespace Game.Rules
             {
                 error = Check(data, rewardTable, dungeonCount, lastDungeonOpensNextRegion);
                 if (error != null) return false;
-                session = Build(data, rewardTable, metaTree, evolutionTree, out error);
+                session = Build(data, rewardTable, metaTree, evolutionTree, out error, dungeonCount, lastDungeonOpensNextRegion);
                 if (session == null) return false;
                 elapsedSeconds = data.elapsedSeconds;
                 return true;
@@ -117,11 +117,12 @@ namespace Game.Rules
             if (rewardTable == null) throw new ArgumentNullException(nameof(rewardTable));
             if (!IsReadable(data.version)) return $"형식 번호 {data.version} (읽는 번호 {MinReadableVersion} ~ {FormatVersion})";
             if (!RunSeed.TryParse(data.seed, out _)) return $"시드 '{data.seed}'를 읽지 못함";
-            if (data.dungeonCount != dungeonCount || data.lastDungeonOpensNextRegion != lastOpens)
+            // 길 끝에 지역 · 던전을 더해 던전이 늘어난 월드(예: 도시까지 2개 → 오염 지대 · 시설까지 4개)는 이어 읽는다(<see cref="IsGrownWorld"/>)
+            if (!IsGrownWorld(data, dungeonCount) && (data.dungeonCount != dungeonCount || data.lastDungeonOpensNextRegion != lastOpens))
                 return $"월드가 바뀜(저장 던전 {data.dungeonCount}개, 지금 {dungeonCount}개)";
             if (float.IsNaN(data.elapsedSeconds) || float.IsInfinity(data.elapsedSeconds) || data.elapsedSeconds < 0f) return "판 시간이 어긋남";
-            if (data.dungeonsCleared < 0 || data.dungeonsCleared > dungeonCount) return "깬 던전 수가 어긋남";
-            if (data.returnDungeon < -1 || data.returnDungeon >= dungeonCount) return "돌아올 입구가 어긋남";
+            if (data.dungeonsCleared < 0 || data.dungeonsCleared > data.dungeonCount) return "깬 던전 수가 어긋남";
+            if (data.returnDungeon < -1 || data.returnDungeon >= data.dungeonCount) return "돌아올 입구가 어긋남";
             if (data.currentDungeon != RunSession.InWorld && data.currentDungeon != data.dungeonsCleared) return "들어가 있는 던전이 다음 던전이 아님";
             if (data.playerHealth < 0 && data.playerHealth != RunSession.FullHealth) return "체력이 어긋남";
             if (data.playerAmmo < 0 && data.playerAmmo != RunSession.FullAmmo) return "탄이 어긋남";
@@ -139,11 +140,21 @@ namespace Game.Rules
             return null;
         }
 
-        static RunSession Build(RunSaveData data, IReadOnlyList<RewardDefinition> rewardTable, MetaTree metaTree, EvolutionTree evolutionTree, out string error)
+        /// <summary>
+        /// 저장한 뒤에 월드가 늘었는가: 지금 던전이 더 많다(새 지역 · 던전은 길 끝에만 더한다 — 앞 던전 · 관문 · 무리 번호는 그대로).
+        /// 그러면 저장을 지금 월드(던전 수 · 마지막 던전 규칙)로 읽는다. 예전 마지막 던전을 깬 판은 이미 끝나 저장이 없으므로,
+        /// 저장 안 진행(깬 던전 · 돌아올 입구 · 던전 안)은 늘어난 월드에서도 같은 뜻이다. 형식 번호는 그대로(칸이 바뀌지 않음).
+        /// </summary>
+        public static bool IsGrownWorld(RunSaveData data, int dungeonCount) => data != null && data.dungeonCount >= 1 && data.dungeonCount < dungeonCount;
+
+        static RunSession Build(RunSaveData data, IReadOnlyList<RewardDefinition> rewardTable, MetaTree metaTree, EvolutionTree evolutionTree, out string error,
+                                int dungeonCount, bool lastDungeonOpensNextRegion)
         {
             error = null;
             RunSeed.TryParse(data.seed, out RunSeed seed);
-            var session = new RunSession(seed, data.dungeonCount, data.lastDungeonOpensNextRegion);
+            // 늘어난 월드면 지금 월드 던전 수 · 규칙으로(다음 저장부터 지금 값이 들어감)
+            bool grown = IsGrownWorld(data, dungeonCount);
+            var session = new RunSession(seed, grown ? dungeonCount : data.dungeonCount, grown ? lastDungeonOpensNextRegion : data.lastDungeonOpensNextRegion);
             for (int i = 0; i < data.dungeonsCleared; i++) session.World.Clear(i);
             foreach (int site in data.encountersCleared) session.World.ClearEncounter(site);
 

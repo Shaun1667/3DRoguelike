@@ -250,6 +250,20 @@ namespace Game
             [Tooltip("바위 발자국이 길 가운데에서 이 거리 안으로는 들어오지 않는다(m) — 관문 고개처럼 좁은 곳에서 길 · NavMesh를 좁히지 않게")]
             [Min(0f)] public float cliffClearHalfWidth;
 
+            [Header("골짜기 바닥 (기본 골짜기 지형일 때)")]
+            [Tooltip("골짜기 지형 레이어 경로 4개: 바닥 · 길 · 절벽 바위 · 오염 토양(채널 순서). 비면 숲 레이어")]
+            public string[] valleyLayers;
+            [Tooltip("골짜기 바닥 전체를 오염 토양(넷째 레이어)으로 덮는 비율 최대(노이즈 얼룩, 0~1). 0이면 던전 입구 둘레만(숲)")]
+            [Range(0f, 1f)] public float valleyPollution;
+
+            [Header("지형 타일 · 하늘")]
+            [Tooltip("이 지역 지형 타일이 시작하는 z(m). 0이면 지역 시작 길 점의 z — 앞 지역 타일 크기를 그대로 두려고 앞 타일 끝에 맞출 때 쓴다")]
+            public float tileStartZ;
+            [Tooltip("하늘(Procedural) 색조. 알파 0이면 기본 하늘(숲 · 도시)")]
+            public Color skyTint;
+
+            public bool HasValleyLayers => valleyLayers != null && valleyLayers.Length > 0;
+
             public bool HasOwnGround => groundLayers != null && groundLayers.Length > 0;
         }
 
@@ -260,7 +274,26 @@ namespace Game
             public Color fogColor;
             public float fogStart;
             public float fogEnd;
+            /// <summary>하늘 색조(지역 skyTint, 알파 0인 지역은 <see cref="NeutralSkyTint"/>로 섞음).</summary>
+            public Color skyTint;
         }
+
+        /// <summary>Procedural 하늘 기본 색조(Default-Skybox _SkyTint). skyTint가 없는 지역은 이 값으로 섞는다.</summary>
+        public static readonly Color NeutralSkyTint = new Color(0.5f, 0.5f, 0.5f, 1f);
+
+        /// <summary>하늘 색조를 가진 지역이 있는가(없으면 하늘 재질을 건드리지 않는다).</summary>
+        public bool HasSkyTints
+        {
+            get
+            {
+                foreach (Region region in regions) if (region.skyTint.a > 0f) return true;
+                return false;
+            }
+        }
+
+        /// <summary>지역 i 지형 타일이 시작하는 z(tileStartZ, 없으면 지역 시작 길 점).</summary>
+        public float TileStartZ(int region, WorldRoute route) =>
+            regions[region].tileStartZ > 0f ? regions[region].tileStartZ : route.PointAt(regions[region].startDistance).z;
 
 
         [Header("길 (위에서 본 x, z — 시작이 남쪽, 북쪽으로 나아감). 숲 1구간 4점 + 폐허 도시 1점")]
@@ -538,6 +571,7 @@ namespace Game
                 result.fogColor += regions[i].fogColor * weights[i];
                 result.fogStart += regions[i].fogStart * weights[i];
                 result.fogEnd += regions[i].fogEnd * weights[i];
+                result.skyTint += (regions[i].skyTint.a > 0f ? regions[i].skyTint : NeutralSkyTint) * weights[i];
             }
             return result;
         }

@@ -18,6 +18,12 @@ namespace Game.EditorTools
     {
         public const string ArtFolder = "Assets/Game/Art/Forest/Cliffs";
         public const string PrefabFolder = "Assets/Game/Prefabs/World/Forest/Cliffs";
+        /// <summary>오염 지대 색조 바위(같은 모델 · 텍스처, 재질 색만 누런 초록). 프리팹 이름은 숲과 같다(Cliff_{id}).</summary>
+        public const string PollutedPrefabFolder = "Assets/Game/Prefabs/World/Polluted/Cliffs";
+        /// <summary>오염 색조(바위 텍스처에 곱함). 정한 것 (Claude, 확인 필요).</summary>
+        public static readonly Color PollutedTint = new Color(0.74f, 0.76f, 0.5f);
+
+        public static bool IsCliffFolder(string folder) => folder == PrefabFolder || folder == PollutedPrefabFolder;
         /// <summary>충돌 상자 꼭대기(모델 기준 m, 크기 배율 1). 0.7배여도 21 m라 뛰어 올라설 수 없다.</summary>
         public const float ClimbGuardTop = 30f;
         /// <summary>충돌 상자 바닥(묻힌 부분까지).</summary>
@@ -67,6 +73,8 @@ namespace Game.EditorTools
         {
             if (!AssetDatabase.IsValidFolder("Assets/Game/Prefabs/World/Forest")) AssetDatabase.CreateFolder("Assets/Game/Prefabs/World", "Forest");
             if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder("Assets/Game/Prefabs/World/Forest", "Cliffs");
+            if (!AssetDatabase.IsValidFolder("Assets/Game/Prefabs/World/Polluted")) AssetDatabase.CreateFolder("Assets/Game/Prefabs/World", "Polluted");
+            if (!AssetDatabase.IsValidFolder(PollutedPrefabFolder)) AssetDatabase.CreateFolder("Assets/Game/Prefabs/World/Polluted", "Cliffs");
             int built = 0;
             foreach (Model model in Models) if (Build(model)) built++;
             AssetDatabase.SaveAssets();
@@ -97,6 +105,20 @@ namespace Game.EditorTools
             material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             EditorUtility.SetDirty(material);
 
+            SavePrefab(m, fbxPath, material, PrefabPath(m.id));
+
+            // 오염 지대 색조: 같은 텍스처 · 모양, 색만 곱한 재질
+            Material polluted = CitySetup.PropMaterial($"{texFolder}/Cliff_{m.id}_Polluted.mat", baseColor, normal, metallicSmooth, occlusion);
+            polluted.SetColor("_BaseColor", PollutedTint);
+            polluted.DisableKeyword("_EMISSION");
+            polluted.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            EditorUtility.SetDirty(polluted);
+            SavePrefab(m, fbxPath, polluted, $"{PollutedPrefabFolder}/Cliff_{m.id}.prefab");
+            return true;
+        }
+
+        private static void SavePrefab(Model m, string fbxPath, Material material, string prefabPath)
+        {
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
             var root = new GameObject($"Cliff_{m.id}");
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(source, root.transform);
@@ -131,9 +153,8 @@ namespace Game.EditorTools
             StaticEditorFlags flags = StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic;
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, flags);
 
-            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(m.id));
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);
-            return true;
         }
 
         /// <summary>root 기준 메시 경계(메시 bounds 8 꼭짓점 — 모델이 Y로만 돌아 정확하다).</summary>

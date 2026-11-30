@@ -77,6 +77,8 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
             BuildForestProps();
             AssetDatabase.SaveAssets();
+            PollutedZoneSetup.BuildTheme(); // 오염 지대 던전 "오염된 정수장"(재질 · 도형 소품 · 테마)
+            FacilitySetup.BuildTheme(); // Evolution 시설 던전 "Evolution 연구동"
 
             if (AssetDatabase.LoadAssetAtPath<FloorTheme>(CityThemePath) == null)
             {
@@ -283,7 +285,7 @@ namespace Game.EditorTools
         private static Material ForestMat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{ForestMaterialFolder}/{name}.mat");
 
         /// <summary>URP Lit, 바닥 텍스처(없으면 색만) + 색. 바닥 · 벽 매끄러움 0.05(숲 · 도시 바닥과 같은 이유: 높으면 하늘이 비쳐 희게 보임).</summary>
-        private static void WriteMaterial(string path, string texturePath, Color tint, float metallic, float smoothness)
+        internal static void WriteMaterial(string path, string texturePath, Color tint, float metallic, float smoothness)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
@@ -308,7 +310,7 @@ namespace Game.EditorTools
         // --- 숲 던전 장식 프리팹 ---
 
         /// <summary>단순 도형 하나: 모양 · 자리 · 회전(도) · 크기 · 재질 번호(그 소품의 재질 목록 안).</summary>
-        private struct Part
+        internal struct Part
         {
             public PrimitiveType type;
             public Vector3 position;
@@ -479,7 +481,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>도형을 재질마다 하위 메시로 합쳐 메시 에셋에 쓴다(있으면 내용만 바꿔 GUID 그대로).</summary>
-        private static Mesh WriteMesh(string path, string name, Part[] parts, int materialCount)
+        internal static Mesh WriteMesh(string path, string name, Part[] parts, int materialCount)
         {
             var builtin = new Dictionary<PrimitiveType, Mesh>();
             Mesh Builtin(PrimitiveType type)

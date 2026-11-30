@@ -377,6 +377,8 @@ namespace Game
 
                 Enemy enemy = roster.Spawn(spawns[i].Kind, position, facing, transform);
                 if (enemy == null) continue;
+                (float healthScale, float damageScale) = roster.StageScale(dungeon); // 지역 단계 배율(오염 지대부터, 숲 · 도시는 1)
+                enemy.ApplyStageScale(healthScale, damageScale);
                 enemy.name = $"{enemy.name}_Room{roomId}_{i}";
                 Health health = enemy.Health;
                 int experience = enemy.Experience;

@@ -308,7 +308,26 @@ protected void Pose(float leanAngle, float lift = 0f)
         }
 
         /// <summary>수치 에셋의 공격 피해를 이 모습에 맞게(① 동물은 배율). HitPlayer는 이미 거친다 — 따로 맞히는 것(독액)만 부른다.</summary>
-        protected int GradeDamage(int damage) => Tuning.DamageFor(grade, damage);
+        protected int GradeDamage(int damage)
+        {
+            int graded = Tuning.DamageFor(grade, damage);
+            return damageScale == 1f ? graded : Mathf.Max(1, Mathf.RoundToInt(graded * damageScale));
+        }
+
+        private float damageScale = 1f;
+
+        /// <summary>지금 건 단계 피해 배율(기본 1).</summary>
+        public float DamageScale => damageScale;
+
+        /// <summary>
+        /// 지역 단계 배율(구성 표 <see cref="EnemyRoster.StageScale"/>)을 건다: 최대 체력 × health(반올림, 가득 채움) · 주는 피해 × damage.
+        /// 내보낸 직후(나타나기 전)에 한 번 부른다. 둘 다 1이면 아무것도 안 한다(숲 · 도시).
+        /// </summary>
+        public void ApplyStageScale(float health, float damage)
+        {
+            if (health > 0f && health != 1f) this.health.Configure(Mathf.Max(1, Mathf.RoundToInt(Tuning.HealthFor(grade) * health)), 0f);
+            damageScale = damage > 0f ? damage : 1f;
+        }
 
         /// <summary>플레이어를 민다(멧돼지 돌진 등). 줄어드는 빠르기는 PlayerTuning.</summary>
         protected void PushPlayer(Vector3 velocity)

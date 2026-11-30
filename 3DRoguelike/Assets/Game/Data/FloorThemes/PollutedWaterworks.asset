@@ -1,0 +1,166 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a41b0e76ea592f74c98f97845d815765, type: 3}
+  m_Name: PollutedWaterworks
+  m_EditorClassIdentifier: Game.Runtime::Game.FloorTheme
+  displayName: "\uC624\uC5FC\uB41C \uC815\uC218\uC7A5"
+  floor: {fileID: 2100000, guid: e1ad1a1955343e64082f6e569f831f0d, type: 2}
+  startFloor: {fileID: 2100000, guid: 7962749d90ac9314fbaac8c7147e2f67, type: 2}
+  bossFloor: {fileID: 2100000, guid: 9c36c09fabd954e479d8826716f547af, type: 2}
+  treasureFloor: {fileID: 2100000, guid: c6aca399181f81a4d846204c97b70664, type: 2}
+  wall: {fileID: 2100000, guid: a2156837c2280cb429c155f4f28633b6, type: 2}
+  floorTile: 6
+  wallTile: 5
+  ambientColor: {r: 0.42, g: 0.46, b: 0.34, a: 1}
+  fog: 1
+  fogColor: {r: 0.3, g: 0.38, b: 0.18, a: 1}
+  fogStart: 12
+  fogEnd: 65
+  sunColor: {r: 0.9, g: 0.95, b: 0.7, a: 1}
+  sunIntensity: 0.75
+  props:
+  - prefab: {fileID: 1901193080312548924, guid: bfe26effb2cc9e84695c3a10ca835947, type: 3}
+    weight: 30
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 3
+  - prefab: {fileID: 5810695420216404850, guid: a64198f24ef049648830342c0b0df568, type: 3}
+    weight: 12
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 20
+  - prefab: {fileID: 336986812796044304, guid: 2da1f2b9cf0fae342a530bc5c524f96c, type: 3}
+    weight: 14
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 3
+  - prefab: {fileID: 7132981729390646245, guid: 5cd0413e44a6a164fb18008c1a8713bf, type: 3}
+    weight: 10
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 1647429657768596342, guid: 01353c405a6306e4ea5b512a006f0227, type: 3}
+    weight: 10
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 7039285895336959143, guid: 5c91f7cadbcda1c4788b09173c3e3566, type: 3}
+    weight: 8
+    place: 0
+    scale: 0.6
+    yawOffset: 0
+    yawJitter: 8
+  - prefab: {fileID: 3174113033791323945, guid: 3aa34ab990944a144b90cc52f4b10472, type: 3}
+    weight: 8
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 6
+  - prefab: {fileID: 2794241956824113912, guid: d9d0141de4cab8f438c84b2ebdb1ceee, type: 3}
+    weight: 6
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 4
+  - prefab: {fileID: 5809817066636806528, guid: ddb6edd1dcd22f24d934e70f33d820b9, type: 3}
+    weight: 4
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 6922232448557166018, guid: de7a05bd2e703924aa3ab3308c9eb500, type: 3}
+    weight: 3
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 3606497785405064111, guid: 8b286899917e0de4ba13a4175d94a5eb, type: 3}
+    weight: 3
+    place: 0
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 2494820852954525927, guid: 6c99e91e716b6db4998f0330c6658466, type: 3}
+    weight: 18
+    place: 1
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 5928434299218436142, guid: 3b4569be266b49e40b512588fca246d9, type: 3}
+    weight: 16
+    place: 1
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 7132981729390646245, guid: 5cd0413e44a6a164fb18008c1a8713bf, type: 3}
+    weight: 14
+    place: 1
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 3174113033791323945, guid: 3aa34ab990944a144b90cc52f4b10472, type: 3}
+    weight: 14
+    place: 1
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 7039285895336959143, guid: 5c91f7cadbcda1c4788b09173c3e3566, type: 3}
+    weight: 12
+    place: 1
+    scale: 0.75
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 1647429657768596342, guid: 01353c405a6306e4ea5b512a006f0227, type: 3}
+    weight: 8
+    place: 1
+    scale: 1
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 8913786909814396756, guid: 834ed320f57939b499fcbd9fbd8309ba, type: 3}
+    weight: 40
+    place: 2
+    scale: 1.3
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 2025077707360439, guid: b10aafce7ef9ee64cb4a6966797b6b5f, type: 3}
+    weight: 15
+    place: 2
+    scale: 1.3
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 5030685800527627507, guid: a4161f31ada8a914e990bbdb9b9e4486, type: 3}
+    weight: 10
+    place: 2
+    scale: 1.4
+    yawOffset: 0
+    yawJitter: 180
+  - prefab: {fileID: 1378128982021634356, guid: 970b02f569f1a3a4bb85a19eccfebe8a, type: 3}
+    weight: 6
+    place: 2
+    scale: 1.3
+    yawOffset: 0
+    yawJitter: 180
+  wallPropsPerCell: {x: 4, y: 6}
+  openPropsPerCell: {x: 1, y: 3}
+  wallBandDepth: 3.2
+  doorClearance: 4
+  spawnClearance: 2
+  centerClearance: 4
+  laneHalfWidth: 2.5
+  propGap: 0.4
+  openWallMargin: 5
+  groundPropsPerCell: {x: 10, y: 16}

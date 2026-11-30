@@ -47,7 +47,10 @@ namespace Game.EditorTools
             VillageSetup.Area villageArea = village.placeInWorld ? VillageSetup.AreaOf(village, route) : null;
             if (HasRegionLayouts(tuning)) CitySetup.Run(); // 도시 소품 · 바닥 레이어(TreeSetup처럼 매번 같은 결과)
             if (UsesForestProps(tuning)) ForestPropSetup.Run(); // 길가 VARCO 소품(매번 같은 결과)
-            if (UsesCliffs(tuning)) ForestCliffSetup.Run(); // 골짜기 경계 바위산 프리팹(매번 같은 결과)
+            if (HasForestEntrance(tuning)) ForestDungeonEntranceSetup.Run(); // 숲 던전 수풀 입구 프리팹(매번 같은 결과)
+            if (UsesCliffs(tuning)) ForestCliffSetup.Run(); // 골짜기 경계 바위산 프리팹(숲 · 오염 색조, 매번 같은 결과)
+            if (UsesFolder(tuning, PollutedZoneSetup.PrefabFolder)) PollutedZoneSetup.Run(); // 오염 지대 죽은 나무 · 입구 · 바닥 레이어 · 던전 테마
+            if (UsesFolder(tuning, FacilitySetup.PrefabFolder)) FacilitySetup.Run(); // Evolution 시설 담 · 초소 · 컨테이너 · 입구 · 바닥 · 던전 테마
             TestRoomSetup.BuildLighting();
             BuildAtmosphere(tuning); // BuildLighting의 앰비언트를 월드용으로 덮어쓴다(시험 방은 그대로)
 
@@ -83,7 +86,11 @@ namespace Game.EditorTools
             BakeNavMesh(root);
             // 경계 바위산은 화면용 — NavMesh를 굽은 뒤 세워 길 · NavMesh를 바꾸지 않는다(NavMeshModifier로 다시 구워도 빠짐)
             int cliffPieces = 0;
-            foreach ((Layout layout, Transform regionRoot, int index) in regionLayouts) cliffPieces += BuildCliffs(tuning, route, layout, regionRoot, index);
+            foreach ((Layout layout, Transform regionRoot, int index) in regionLayouts)
+            {
+                cliffPieces += BuildCliffs(tuning, route, layout, regionRoot, index);
+                BuildRegionEndCaps(tuning, route, ground, regionRoot, index);
+            }
             GameObject[] gates = BuildGates(tuning, route, ground, font);
             BuildBounds(ground, root.transform);
 
@@ -143,6 +150,9 @@ namespace Game.EditorTools
             ForestPropSetup.FillForestRoadside(tuning);
             // 숲 골짜기 경계 바위산 띠 — 비어 있을 때만 첫 값(있으면 에셋 값이 기준)
             ForestCliffSetup.FillForestCliffs(tuning);
+            // 오염 지대 · Evolution 시설 지역 줄(+ 길 점 · 던전 · 무리) — 없을 때만 첫 값(있으면 에셋 값이 기준)
+            PollutedZoneSetup.FillRegion(tuning);
+            FacilitySetup.FillRegion(tuning);
             EditorUtility.SetDirty(tuning); // 새로 생긴 필드를 파일에 남긴다
             return tuning;
         }
@@ -191,6 +201,14 @@ namespace Game.EditorTools
             return false;
         }
 
+        /// <summary>입구 프리팹이 없는 던전 줄(숲 = 수풀 입구)이 있는가.</summary>
+        private static bool HasForestEntrance(WorldTuning tuning)
+        {
+            foreach (WorldTuning.DungeonSite site in tuning.dungeons)
+                if (!site.HasEntrancePrefab) return true;
+            return false;
+        }
+
         private static bool UsesForestProps(WorldTuning tuning)
         {
             foreach (WorldTuning.Region region in tuning.regions)
@@ -201,9 +219,23 @@ namespace Game.EditorTools
         private static bool UsesCliffs(WorldTuning tuning)
         {
             foreach (WorldTuning.Region region in tuning.regions)
-                if (region.cliffs != null && region.cliffs.Length > 0 && region.cliffFolder == ForestCliffSetup.PrefabFolder) return true;
+                if (region.cliffs != null && region.cliffs.Length > 0 && ForestCliffSetup.IsCliffFolder(region.cliffFolder)) return true;
             return false;
         }
+
+        private static bool UsesFolder(WorldTuning tuning, string folder)
+        {
+            foreach (WorldTuning.Region region in tuning.regions)
+                if (region.prefabFolder == folder) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 지역 배치 프리팹 경로: id에 '/'가 있으면 Prefabs/World 아래 경로(다른 지역 소품을 빌려 씀 — 예: "City/City_Car",
+        /// "Forest/Props/Forest_ToxicPuddle"), 없으면 지역 prefabFolder 안.
+        /// </summary>
+        internal static string RegionPrefabPath(string folder, string id) =>
+            id.Contains("/") ? $"Assets/Game/Prefabs/World/{id}.prefab" : $"{folder}/{id}.prefab";
 
 
         /// <summary>기본 Procedural 하늘을 복사한 월드 하늘. 매번 기본값에서 다시 맞춰 여러 번 실행해도 같다.</summary>
@@ -291,11 +323,23 @@ namespace Game.EditorTools
             float tileStart = area.yMin;
             for (int i = 0; i < tiles.Length; i++)
             {
-                float tileEnd = i + 1 < tiles.Length ? route.PointAt(tuning.regions[i + 1].startDistance).z : area.yMax;
+                // 다음 지역 타일 시작(tileStartZ — 앞 타일 크기를 그대로 두려고 따로 줄 수 있다)까지
+                float tileEnd = i + 1 < tiles.Length ? tuning.TileStartZ(i + 1, route) : area.yMax;
                 tiles[i] = BuildTile(tuning, route, village, parent, i, area.xMin, tileStart, area.width, tileEnd - tileStart, height);
                 tileStart = tileEnd;
             }
             return new Ground { Tiles = tiles };
+        }
+
+        private static TerrainLayer[] LoadLayers(string owner, string[] paths)
+        {
+            var layers = new TerrainLayer[paths.Length];
+            for (int k = 0; k < layers.Length; k++)
+            {
+                layers[k] = AssetDatabase.LoadAssetAtPath<TerrainLayer>(paths[k]);
+                if (layers[k] == null) Debug.LogError($"[WorldSetup] {owner}: 지형 레이어가 없습니다: {paths[k]}");
+            }
+            return layers;
         }
 
         private static string TerrainDataPathOf(WorldTuning tuning, int region) =>
@@ -326,8 +370,8 @@ namespace Game.EditorTools
             }
             else
             {
-                // 레이어 순서 = alphamap 채널: 0 숲 바닥 · 1 흙길 · 2 절벽 바위 · 3 오염 토양(URP Terrain/Lit 한 패스 4층)
-                terrainData.terrainLayers = new[]
+                // 레이어 순서 = alphamap 채널: 0 숲 바닥 · 1 흙길 · 2 절벽 바위 · 3 오염 토양(URP Terrain/Lit 한 패스 4층). 지역이 valleyLayers를 주면 같은 채널 순서로 그 레이어(오염 지대)
+                terrainData.terrainLayers = data.HasValleyLayers ? LoadLayers(data.displayName, data.valleyLayers) : new[]
                 {
                     Layer("ForestFloor", GroundTexture("Ground_ForestFloor"), tuning.forestFloorTile, tuning.groundSmoothness),
                     Layer("DirtTrail", GroundTexture("Ground_DirtTrail"), tuning.dirtTrailTile, tuning.trailSmoothness),
@@ -377,6 +421,9 @@ namespace Game.EditorTools
             data.SetHeights(0, 0, heights);
 
             WorldTuning.Region own = tuning.regions[region];
+            // 다음 지역이 있으면 길가 바닥(길 · 보도)은 지역 끝에서 다음 지역 섞는 거리 절반 동안 사라진다(끝 앞은 그대로)
+            float fadeOutStart = region + 1 < tuning.regions.Length ? tuning.regions[region + 1].startDistance : float.MaxValue;
+            float fadeOutLength = region + 1 < tuning.regions.Length ? Mathf.Max(1f, tuning.regions[region + 1].blendDistance * 0.5f) : 0f;
             int alphaRes = data.alphamapResolution;
             var alpha = new float[alphaRes, alphaRes, 4];
             for (int zi = 0; zi < alphaRes; zi++)
@@ -386,8 +433,8 @@ namespace Game.EditorTools
                 {
                     float x = minX + width * (xi + 0.5f) / alphaRes;
                     float c0, c1, c2, c3;
-                    if (own.HasOwnGround) StreetWeights(own, route, x, z, out c0, out c1, out c2, out c3);
-                    else GroundWeights(tuning, route, flatSites, village, x, z, out c0, out c1, out c2, out c3);
+                    if (own.HasOwnGround) StreetWeights(own, route, x, z, fadeOutStart, fadeOutLength, out c0, out c1, out c2, out c3);
+                    else GroundWeights(tuning, route, flatSites, village, x, z, own.valleyPollution, out c0, out c1, out c2, out c3);
                     alpha[zi, xi, 0] = c0;
                     alpha[zi, xi, 1] = c1;
                     alpha[zi, xi, 2] = c2;
@@ -446,7 +493,7 @@ namespace Game.EditorTools
         /// 바닥 레이어 무게(합 1). 절벽은 바위, 길은 흙길, 던전 입구 둘레(pollutedRadius, 경계는 노이즈로 들쭉날쭉)는 오염 토양,
         /// 나머지는 숲 바닥에 약한 노이즈로 흙을 조금(forestDirtMix) 섞는다. 길 위는 오염보다 흙길이 먼저다.
         /// </summary>
-        private static void GroundWeights(WorldTuning tuning, WorldRoute route, List<Vector2> flatSites, VillageSetup.Area village, float x, float z,
+        private static void GroundWeights(WorldTuning tuning, WorldRoute route, List<Vector2> flatSites, VillageSetup.Area village, float x, float z, float regionPollution,
             out float forest, out float trail, out float rock, out float polluted)
         {
             float d = route.DistanceFrom(x, z, out float along);
@@ -460,6 +507,9 @@ namespace Game.EditorTools
             foreach (Vector2 site in flatSites) nearSite = Mathf.Min(nearSite, Vector2.Distance(site, new Vector2(x, z)));
             float edge = (Mathf.PerlinNoise(x * tuning.pollutedNoiseScale + 300f, z * tuning.pollutedNoiseScale + 300f) - 0.5f) * 2f * tuning.pollutedEdgeNoise;
             float pollution = 1f - Smooth01((nearSite - tuning.pollutedRadius - edge) / tuning.pollutedFade);
+            // 오염 지대: 바닥 전체에 오염 토양 얼룩(숲은 0이라 그대로)
+            if (regionPollution > 0f)
+                pollution = Mathf.Max(pollution, Smooth01((Mathf.PerlinNoise(x * 0.035f + 700f, z * 0.035f + 700f) - 0.3f) / 0.35f) * regionPollution);
             polluted = rest * pollution;
 
             float ground = rest - polluted;
@@ -478,10 +528,12 @@ namespace Game.EditorTools
         /// 길 텍스처의 되풀이 무늬를 끊고, 길 옆 띠(sideWidth)는 틈마다 섞는 것(잡초), 그 밖은 바탕에 섞는 것을 노이즈로(mixAmount).
         /// 지역 시작에서 blendDistance 절반 동안 길 · 길 옆이 서서히 나타나 앞 지역 바닥과의 이음매를 누그러뜨린다.
         /// </summary>
-        private static void StreetWeights(WorldTuning.Region r, WorldRoute route, float x, float z, out float road, out float side, out float rest, out float mix)
+        private static void StreetWeights(WorldTuning.Region r, WorldRoute route, float x, float z, float fadeOutStart, float fadeOutLength,
+            out float road, out float side, out float rest, out float mix)
         {
             float d = route.DistanceFrom(x, z, out float along);
             float fadeIn = Smooth01((along - r.startDistance) / Mathf.Max(1f, r.blendDistance * 0.5f));
+            if (fadeOutLength > 0f && along > fadeOutStart) fadeIn *= 1f - Smooth01((along - fadeOutStart) / fadeOutLength);
             float roadBand = 1f - Smooth01((d - r.roadHalfWidth) / 0.8f);
             float sideBand = 1f - Smooth01((d - r.roadHalfWidth - r.sideWidth) / 0.8f);
             road = roadBand * fadeIn;
@@ -625,9 +677,25 @@ namespace Game.EditorTools
             }
             else
             {
-                // 바위 덩어리 + 어두운 입구(입구 면에는 충돌이 없다 — 들어서는 판정은 거리로)
-                Block(dungeon, "Rock", new Vector3(0f, 3f, -3.5f), new Vector3(11f, 8f, 6f), Lit("EntranceRock", new Color(0.36f, 0.34f, 0.32f)), collide: true);
-                GameObject door = Block(dungeon, "Doorway", new Vector3(0f, 2f, -0.45f), new Vector3(3.4f, 4f, 0.2f), Lit("Doorway", new Color(0.05f, 0.04f, 0.06f)), collide: false);
+                // 들어설 수 없는 상자 충돌(11 × 8 × 6 m, 앞면 z -0.5)은 예전 바위 덩어리 그대로 — 입구 면에는 충돌이 없다(들어서는 판정은 거리로)
+                GameObject rock = Block(dungeon, "Rock", new Vector3(0f, 3f, -3.5f), new Vector3(11f, 8f, 6f), Lit("EntranceRock", new Color(0.36f, 0.34f, 0.32f)), collide: true);
+                const float rockFront = -0.5f;
+                GameObject hedge = ForestDungeonEntranceSetup.Place(dungeon, rockFront);
+                GameObject door;
+                if (hedge != null)
+                {
+                    // 수풀 입구(ForestDungeonEntranceSetup): 상자는 충돌만 남기고 안 그린다, 어두운 면은 잎 터널 안쪽 끝에
+                    Object.DestroyImmediate(rock.GetComponent<MeshRenderer>());
+                    Object.DestroyImmediate(rock.GetComponent<MeshFilter>());
+                    float top = ForestDungeonEntranceSetup.ArchTop;
+                    door = Block(dungeon, "Doorway", new Vector3(0f, top * 0.5f, rockFront - ForestDungeonEntranceSetup.DoorwayDepth),
+                        new Vector3(ForestDungeonEntranceSetup.ArchHalfWidth * 2f, top, 0.1f), Lit("Doorway", new Color(0.05f, 0.04f, 0.06f)), collide: false);
+                    door.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+                else
+                {
+                    door = Block(dungeon, "Doorway", new Vector3(0f, 2f, -0.45f), new Vector3(3.4f, 4f, 0.2f), Lit("Doorway", new Color(0.05f, 0.04f, 0.06f)), collide: false);
+                }
                 doorway = door.GetComponent<Renderer>();
             }
             GameObject glow = Block(dungeon, "EnterMark", new Vector3(0f, 0.03f, 1.2f), new Vector3(tuning.entranceRadius * 1.6f, 0.02f, tuning.entranceRadius * 1.6f), Lit("EnterMark", new Color(0.35f, 0.6f, 0.9f)), collide: false, PrimitiveType.Cylinder);
@@ -955,8 +1023,9 @@ namespace Game.EditorTools
             public GameObject Prefab(string id)
             {
                 if (Prefabs.TryGetValue(id, out GameObject prefab)) return prefab;
-                prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Region.prefabFolder}/{id}.prefab");
-                if (prefab == null) Debug.LogError($"[WorldSetup] {Region.displayName}: 프리팹이 없습니다: {Region.prefabFolder}/{id}.prefab");
+                string path = RegionPrefabPath(Region.prefabFolder, id);
+                prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) Debug.LogError($"[WorldSetup] {Region.displayName}: 프리팹이 없습니다: {path}");
                 Prefabs[id] = prefab;
                 return prefab;
             }
@@ -1010,7 +1079,8 @@ namespace Game.EditorTools
             if (r.siteClearRadius > 0f) ReserveClearings(tuning, route, layout, index, regionEnd, trees);
             int gate = tuning.GateBefore(index);
             if (gate >= 0 && r.gateProps != null && r.gateProps.Length > 0) PlaceFixed(layout, r.gateProps, tuning.GateDistance(gate), Group(root, "Checkpoint"));
-            if (r.endProps != null && r.endProps.Length > 0) PlaceFixed(layout, r.endProps, regionEnd, Group(root, "RoadEnd"));
+            // 길 끝 막기는 마지막 지역에서만 — 다음 지역이 생기면 길이 이어져야 한다(도시 끝 방벽은 오염 지대가 붙으며 빠짐)
+            if (last && r.endProps != null && r.endProps.Length > 0) PlaceFixed(layout, r.endProps, regionEnd, Group(root, "RoadEnd"));
             if (r.landmarks != null && r.landmarks.Length > 0) PlaceLandmarks(layout, r.landmarks, Group(root, "Landmarks"));
 
             float from = r.startDistance + r.layoutMargin.x;
@@ -1383,6 +1453,32 @@ namespace Game.EditorTools
             end.transform.SetParent(parent, false);
             end.transform.SetPositionAndRotation(new Vector3(ex + fx * 1.5f, 40f, ez + fz * 1.5f), Quaternion.LookRotation(new Vector3(fx, 0f, fz)));
             end.size = new Vector3(r.boundaryHalfWidth * 2f + 2f, 100f, 1f);
+        }
+
+        /// <summary>
+        /// 경계 벽이 있는 지역이 마지막이 아니면(다음 지역으로 길이 이어질 때) 지역 끝에서 경계 벽 바깥으로 지형 끝까지 막는 옆 벽 둘(길 폭 ±boundaryHalfWidth는 열림).
+        /// 다음 지역이 섞여 들어오는 동안 절벽이 낮아 경계 벽 바깥(도시 뒷줄)으로 돌아 나가지 못하게. NavMesh를 굽은 뒤 세우고 굽기에서 뺀다
+        /// (앞 지역 NavMesh를 바꾸지 않게 — 플레이어는 물리 충돌로 막힘).
+        /// </summary>
+        private static void BuildRegionEndCaps(WorldTuning tuning, WorldRoute route, Ground ground, Transform root, int index)
+        {
+            WorldTuning.Region r = tuning.regions[index];
+            if (r.boundaryHalfWidth <= 0f || index == tuning.regions.Length - 1) return;
+            float end = tuning.RegionEnd(index, route.Length);
+            (float ex, float ez) = route.PointAt(end);
+            (float dx, float dz) = route.DirectionAt(end);
+            var right = new Vector3(dz, 0f, -dx);
+            float reach = ground.Area.width * 1.5f;
+            Transform group = Group(root, "EndCaps");
+            group.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            foreach (float side in new[] { 1f, -1f })
+            {
+                var cap = new GameObject(side > 0f ? "EndCapRight" : "EndCapLeft").AddComponent<BoxCollider>();
+                cap.transform.SetParent(group, false);
+                Vector3 center = new Vector3(ex, 40f, ez) + right * side * (r.boundaryHalfWidth + reach * 0.5f);
+                cap.transform.SetPositionAndRotation(center, Quaternion.LookRotation(new Vector3(dx, 0f, dz)));
+                cap.size = new Vector3(reach, 100f, 1f);
+            }
         }
 
         private static string PickId(WorldTuning.Pick[] kinds, double roll)

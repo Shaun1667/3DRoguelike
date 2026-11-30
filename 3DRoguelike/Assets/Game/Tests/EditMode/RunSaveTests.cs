@@ -226,6 +226,57 @@ namespace Game.Tests
             Assert.That(session.PlayerHealth, Is.EqualTo(30));
         }
 
+        /// <summary>
+        /// 길 끝에 지역 · 던전을 더한 월드(도시까지 던전 2 · 마지막 던전이 클리어 → 오염 지대 · 시설까지 4): 예전 저장(형식 2 · 3)을 이어 읽고
+        /// 지금 월드 던전 수 · 규칙으로 되살린다. 깬 던전 · 돌아올 입구 · 길 위 무리 · 던전 안 진행은 그대로(2026-11-30 오염 지대 · Evolution 시설).
+        /// </summary>
+        [Test]
+        public void Restore_GrownWorld_ReadsOldSave()
+        {
+            // 월드에서: 숲 던전을 깬 뒤 도시 길에서 저장(형식 2처럼)
+            var old = new RunSession(Seed, 2, lastDungeonOpensNextRegion: false);
+            old.World.ClearEncounter(5);
+            Assert.That(old.EnterDungeon(0, 90), Is.True);
+            Assert.That(old.FinishDungeon(70, 100f), Is.False);
+            old.SetWorldSpot(40f, 0f, 500f, 0f);
+            RunSaveData data = RunSaveRules.Capture(old, 120f);
+            data.version = 2;
+
+            RunSession grown = Restore(data, dungeons: 4, opens: false);
+            Assert.That(grown.World.DungeonCount, Is.EqualTo(4), "지금 월드 던전 수");
+            Assert.That(grown.World.ClearedCount, Is.EqualTo(1));
+            Assert.That(grown.World.NextDungeon, Is.EqualTo(1), "다음은 도시 던전");
+            Assert.That(grown.World.IsGateOpen(0), Is.True);
+            Assert.That(grown.World.IsEncounterCleared(5), Is.True);
+            Assert.That(grown.ReturnDungeon, Is.EqualTo(0));
+            Assert.That(grown.HasWorldSpot, Is.True);
+            Assert.That(grown.Stats.Dungeons, Is.EqualTo(4));
+            // 예전에는 도시 던전이 끝이었지만 이제는 오염 지대를 열 뿐 — 마지막(시설) 던전을 깨야 클리어
+            Assert.That(grown.EnterDungeon(1, 70), Is.True);
+            Assert.That(grown.FinishDungeon(60, 200f), Is.False, "도시 던전: 오염 지대가 열릴 뿐");
+            Assert.That(grown.EnterDungeon(2, 60), Is.True);
+            Assert.That(grown.FinishDungeon(50, 300f), Is.False);
+            Assert.That(grown.EnterDungeon(3, 50), Is.True);
+            Assert.That(grown.FinishDungeon(40, 400f), Is.True, "시설 던전 = 판 클리어");
+
+            // 다시 저장하면 지금 월드 값이 들어간다
+            RunSession again = Restore(data, dungeons: 4, opens: false);
+            RunSaveData saved = RunSaveRules.Capture(again, 130f);
+            Assert.That(saved.dungeonCount, Is.EqualTo(4));
+            Assert.That(saved.version, Is.EqualTo(RunSaveRules.FormatVersion));
+
+            // 던전 안에서 한 저장도
+            (RunSession inside, FloorProgress progress, int room) = SessionInDungeon();
+            inside.Visit.Record(progress);
+            RunSession grownInside = Restore(RunSaveRules.Capture(inside, 5f), dungeons: 4, opens: false);
+            Assert.That(grownInside.InDungeon, Is.True);
+            Assert.That(grownInside.CurrentDungeon, Is.EqualTo(0));
+            Assert.That(grownInside.Visit.ClearedRooms, Does.Contain(room));
+            Assert.That(RunSaveRules.IsGrownWorld(data, 4), Is.True);
+            Assert.That(RunSaveRules.IsGrownWorld(data, 2), Is.False);
+            Assert.That(RunSaveRules.IsGrownWorld(data, 1), Is.False);
+        }
+
         [Test]
         public void Restore_RejectsBadSaves()
         {
@@ -242,7 +293,7 @@ namespace Game.Tests
             Assert.That(RunSaveRules.TryRestore(null, Table(), 2, false, out _, out _, out _), Is.False);
             Rejected(d => d.version = RunSaveRules.FormatVersion + 1, "형식 번호");
             Rejected(d => d.seed = "NOPE-NOPE", "시드");
-            Rejected(d => { }, "던전 수가 바뀐 월드", dungeons: 3);
+            Rejected(d => { }, "던전 수가 줄어든 월드", dungeons: 1); // 늘어난 월드는 읽는다(Restore_GrownWorld_ReadsOldSave)
             Rejected(d => d.rewardsTaken = new[] { "no_such_reward" }, "표에 없는 보상");
             Rejected(d => d.beast = 99, "성향이 보상과 다름");
             Rejected(d => d.unlocks = new[] { "Laser" }, "모르는 도구");

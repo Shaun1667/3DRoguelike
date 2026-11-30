@@ -196,7 +196,7 @@ namespace Game
             if (read == RunSaveStore.ReadResult.Ok && rewardTable != null
                 && RunSaveRules.TryRestore(data, rewardTable, dungeonCount, lastDungeonOpensNextRegion, out saved, out elapsedSeconds, out error, MetaRun.Tree, RunEvolution.Tree))
             {
-                summary = $"시드 {data.seed} · 깬 던전 {data.dungeonsCleared}/{data.dungeonCount}" +
+                summary = $"시드 {data.seed} · 깬 던전 {data.dungeonsCleared}/{saved.World.DungeonCount}" + // 늘어난 월드면 지금 던전 수
                           (data.currentDungeon >= 0 ? $" · 던전 {data.currentDungeon + 1} 안" : " · 월드") +
                           $" · 깬 방 {data.roomsCleared} · Lv {saved.Stats.Level.Level} · 시간 {RunStats.FormatTime(elapsedSeconds)}" +
                           (DateTime.TryParse(data.savedAtUtc, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out DateTime savedAt)
