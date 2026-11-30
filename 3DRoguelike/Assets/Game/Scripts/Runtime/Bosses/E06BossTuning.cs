@@ -67,6 +67,12 @@ namespace Game
         [Min(0f)] public float beamRecover = 1.0f;
         [Min(0f)] public float beamShake = 0.5f;
         public string beamName = "레이저포";
+        [Tooltip("차지 동안 상체를 뒤로 젖히는 각도(도, 예고 끝에 최대)")]
+        [Range(0f, 30f)] public float beamChargeLean = 10f;
+        [Tooltip("발사 반동: 상체가 뒤로 튀는 각도(도) · 몸이 뒤로 밀리는 거리(m) · 돌아오는 시간(초)")]
+        [Range(0f, 40f)] public float beamRecoilAngle = 16f;
+        [Min(0f)] public float beamRecoilPush = 0.5f;
+        [Min(0.05f)] public float beamRecoilTime = 0.35f;
 
         [Header("패턴 2: 소총 연사 + 옆걸음")]
         [Tooltip("연사 횟수(격노 전 · 뒤)")]
@@ -119,9 +125,18 @@ namespace Game
         [Min(0f)] public float gridRecover = 0.8f;
         public string gridName = "레이저 격자";
 
+        [Header("격노 전환 (과부하)")]
+        [Tooltip("가슴을 펴고 포효(StandingTauntBattlecry) 길이(초) — 동작 빠르기를 이 시간에 맞춰 구움, 끝나면 레이저 격자. 바꾸면 Setup Floor")]
+        [Min(0.1f)] public float enrageTauntTime = 2.0f;
+        [Min(0f)] public float enrageShake = 0.4f;
+
         [Header("등장 (피해 없음)")]
-        [Tooltip("일어서며 총 장전(Reloading 동작) 길이(초)")]
-        [Min(0f)] public float entranceTime = 2.2f;
+        [Tooltip("등장 전체(초) = 바닥에서 일어섬(StandingUp) + 총 장전 끝(Reloading 뒤쪽). 두 값의 합")]
+        [Min(0f)] public float entranceTime = 2.5f;
+        [Tooltip("일어서는 시간(초) — 원본 1.67초")]
+        [Min(0.1f)] public float entranceStandTime = 1.7f;
+        [Tooltip("장전 끝 시간(초) — 원본 구간 약 1.3초를 빠르게")]
+        [Min(0.1f)] public float entranceReloadTime = 0.8f;
         [Tooltip("장전 끝 흔들림 세기")]
         [Min(0f)] public float entranceShake = 0.35f;
     }

@@ -39,6 +39,17 @@ namespace Game
         private Vector3 lastPosition;
         private bool shieldUp;
         private int strafeSide = 1;
+        /// <summary>상체를 뒤로 젖히는 각도(도) — 레이저포 차지 · 반동. 동작 위에 LateUpdate에서 척추 뼈에 더한다.</summary>
+        private float lean;
+        private Transform spine;
+        /// <summary>방패 동안 오른팔을 들어 총구를 앞(플레이어 가슴 높이)으로 — 0..1, LateUpdate에서 위팔 뼈를 돌린다(방패 자세 클립은 칼 · 방패용이라 총이 아래를 향함).</summary>
+        private float armAim;
+        private Transform rightUpperArm;
+        /// <summary>조준선 · 빔 끝점(월드). 시작점은 LateUpdate에서 늘 총구(<see cref="muzzle"/>) — 젖힘 · 반동에도 따라간다.</summary>
+        private Vector3 aimEnd;
+        private bool aimFromMuzzle;
+        private Vector3 beamEnd;
+        private const float ArmBlendTime = 0.2f;
 
         public override BossTuning Tuning => tuning;
         public E06BossTuning E06Tuning => tuning;
@@ -61,6 +72,14 @@ namespace Game
         public int GridWaves { get; private set; }
         public int GridHits { get; private set; }
         public int Entrances { get; private set; }
+        public int Taunts { get; private set; }
+        public int Recoils { get; private set; }
+        /// <summary>지금 상체 젖힘 각도(도, 확인용).</summary>
+        public float Lean => lean;
+        /// <summary>방패 오른팔 들기 무게(0..1, 확인용).</summary>
+        public float ArmAim => armAim;
+        /// <summary>빔 끝점(월드, 확인용). 빔 상자는 총구 → 이 점.</summary>
+        public Vector3 BeamEnd => beamEnd;
 
         private float Tempo => IsEnraged ? tuning.enragedTempo : 1f;
 
@@ -115,6 +134,71 @@ namespace Game
                 }
             }
             lastPosition = transform.position;
+
+            // 레이저포 차지 · 반동: 동작이 잡은 자세 위에 척추를 몸 오른쪽 축으로 뒤로 돌린다
+            if (Mathf.Abs(lean) > 0.01f)
+            {
+                if (spine == null && Animator != null && Animator.isHuman) spine = Animator.GetBoneTransform(HumanBodyBones.Spine);
+                if (spine != null) spine.rotation = Quaternion.AngleAxis(-lean, transform.right) * spine.rotation;
+            }
+
+            // 방패: 오른팔을 들어 총구를 조준 방향으로(왼팔 막기 자세는 그대로)
+            armAim = Mathf.MoveTowards(armAim, shieldUp ? 1f : 0f, Time.deltaTime / ArmBlendTime);
+            if (armAim > 0.001f) AimRightArm(ShieldAimPoint(), armAim);
+
+            // 조준선 · 빔: 시작점은 지금 자세의 총구
+            if (muzzle != null)
+            {
+                if (aimFromMuzzle && aimLine != null && aimLine.enabled)
+                {
+                    aimLine.SetPosition(0, muzzle.position);
+                    aimLine.SetPosition(1, aimEnd);
+                }
+                if (beam != null && beam.activeSelf) PlaceBeam(muzzle.position, beamEnd);
+            }
+        }
+
+        /// <summary>방패 중 겨누는 곳: 몸 앞쪽(방패가 향한 방향)으로 플레이어 거리만큼, 플레이어 가슴 높이.</summary>
+        private Vector3 ShieldAimPoint()
+        {
+            Vector3 forward = Flat(transform.forward).normalized;
+            float distance = Mathf.Clamp(DistanceToPlayer, 3f, 20f);
+            Vector3 p = transform.position + forward * distance;
+            return new Vector3(p.x, GroundY + tuning.targetCenterHeight, p.z);
+        }
+
+        /// <summary>
+        /// 오른 위팔(어깨 관절)을 돌려 총 축(총구 앞)이 target을 향하게 한다. 어깨를 돌리면 총구 자리도 움직이므로 세 번 되풀이,
+        /// 마지막에 총 축을 둘레로 돌려 총 윗면이 위를 보게. weight로 동작 자세와 섞는다.
+        /// </summary>
+        private void AimRightArm(Vector3 target, float weight)
+        {
+            if (muzzle == null) return;
+            if (rightUpperArm == null && Animator != null && Animator.isHuman) rightUpperArm = Animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            if (rightUpperArm == null) return;
+            Quaternion original = rightUpperArm.rotation;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 want = target - muzzle.position;
+                if (want.sqrMagnitude < 0.01f) break;
+                rightUpperArm.rotation = Quaternion.FromToRotation(muzzle.forward, want) * rightUpperArm.rotation;
+                Vector3 axis = want.normalized;
+                Vector3 up = Vector3.ProjectOnPlane(muzzle.up, axis);
+                Vector3 worldUp = Vector3.ProjectOnPlane(Vector3.up, axis);
+                if (up.sqrMagnitude > 1e-4f && worldUp.sqrMagnitude > 1e-4f)
+                    rightUpperArm.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(up, worldUp, axis), axis) * rightUpperArm.rotation;
+            }
+            if (weight < 0.999f) rightUpperArm.rotation = Quaternion.Slerp(original, rightUpperArm.rotation, weight);
+        }
+
+        /// <summary>빔 상자(길이 z)를 from → to로 놓는다.</summary>
+        private void PlaceBeam(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 0.01f) return;
+            beam.transform.SetPositionAndRotation(from + d * 0.5f, Quaternion.LookRotation(d / length));
+            beam.transform.localScale = new Vector3(tuning.beamWidth, tuning.beamWidth * 0.6f, length);
         }
 
         // ---------- 대기 · 등장 · 격노 ----------
@@ -131,15 +215,19 @@ namespace Game
         protected override IEnumerator Entrance() => EntranceReload();
 
         /// <summary>일어서며 총 장전(Reloading 동작 한 벌) + 끝에 흔들림, 피해 없음.</summary>
+        /// <summary>바닥에서 일어서고(StandingUp) 총을 장전(Reloading 끝부분) + 끝에 흔들림, 피해 없음.</summary>
         private IEnumerator EntranceReload()
         {
-            Step = "장전";
+            Step = "일어섬";
             Entrances++;
             IgnorePlayerCollision();
             if (grip != null) grip.Weight = 0f;
             SetFloat(ShooterAnim.Tempo, 1f);
-            Play(ShooterAnim.Reload, 0.15f);
-            for (float t = 0f; t < tuning.entranceTime; t += Time.deltaTime)
+            Play(ShooterAnim.StandUp, 0.05f);
+            for (float t = 0f; t < tuning.entranceStandTime; t += Time.deltaTime) yield return null;
+            Step = "장전";
+            Play(ShooterAnim.ReloadEnd, 0.15f);
+            for (float t = 0f; t < tuning.entranceReloadTime; t += Time.deltaTime)
             {
                 FacePlayer(tuning.turnSpeed * 0.5f);
                 yield return null;
@@ -152,8 +240,30 @@ namespace Game
         /// <summary>격노 전환 = 레이저 격자 한 번(패턴 순서 밖).</summary>
         protected override IEnumerator EnragePause()
         {
+            SetFloat(ShooterAnim.Tempo, 1f);
+            return OverloadTaunt();
+        }
+
+        /// <summary>과부하: 가슴을 펴고 포효(StandingTauntBattlecry, 길이 = enrageTauntTime으로 구움) + 흔들림 → 레이저 격자 한 번. 포효 동안 피해 없음.</summary>
+        private IEnumerator OverloadTaunt()
+        {
+            Step = "과부하";
+            Taunts++;
+            if (grip != null) grip.Weight = 0f;
+            Play(ShooterAnim.Taunt, 0.15f);
+            bool shaken = false;
+            for (float t = 0f; t < tuning.enrageTauntTime; t += Time.deltaTime)
+            {
+                if (!shaken && t >= tuning.enrageTauntTime * 0.35f)
+                {
+                    shaken = true;
+                    Shake(tuning.enrageShake, 0.8f, CinemachineImpulseDefinition.ImpulseShapes.Rumble);
+                }
+                yield return null;
+            }
+            if (grip != null) grip.Weight = 1f;
             SetFloat(ShooterAnim.Tempo, Tempo);
-            return LaserGrid("과부하 — 레이저 격자");
+            yield return LaserGrid("과부하 — 레이저 격자");
         }
 
         protected override IEnumerator RunPattern(BossPattern pattern)
@@ -180,11 +290,13 @@ namespace Game
                 transform.rotation = Quaternion.LookRotation(direction);
                 Vector3 start = Flat(transform.position);
                 float length = BeamLength(start, direction);
+                Vector3 end = BeamEndPoint(start, direction, length);
                 Play(ShooterAnim.Aim, 0.12f);
                 float aim = (i == 0 ? tuning.beamAimTime : tuning.beamReaimTime) / Tempo;
                 for (float t = 0f; t < aim; t += Time.deltaTime)
                 {
-                    ShowAimLine(direction, length, flat: true);
+                    lean = tuning.beamChargeLean * Mathf.Clamp01(t / aim); // 차지: 상체를 천천히 뒤로 젖힘
+                    ShowAimLineFromMuzzle(end);
                     Bump();
                     yield return null;
                 }
@@ -194,9 +306,8 @@ namespace Game
                 BeamsFired++;
                 LastBeamLength = length;
                 Play(ShooterAnim.Fire, 0.05f);
-                float height = BeamHeight;
-                beam.transform.SetPositionAndRotation(new Vector3(start.x, GroundY + height, start.z) + direction * (length * 0.5f), Quaternion.LookRotation(direction));
-                beam.transform.localScale = new Vector3(tuning.beamWidth, tuning.beamWidth * 0.6f, length);
+                beamEnd = end;
+                if (muzzle != null) PlaceBeam(muzzle.position, end);
                 beam.SetActive(true);
                 Shake(tuning.beamShake, 0.4f, CinemachineImpulseDefinition.ImpulseShapes.Rumble);
                 if (Player != null && !Player.IsDead)
@@ -212,7 +323,18 @@ namespace Game
                         Push((direction * 0.5f + sideways).normalized * tuning.beamPush);
                     }
                 }
-                yield return Still(tuning.beamTime, contact: true);
+                // 반동: 상체가 뒤로 튀고 몸이 뒤로 밀렸다가 recoilTime 동안 돌아온다(빔 끝은 그대로, 시작은 총구를 따라감 — LateUpdate)
+                Recoils++;
+                float recoil = Mathf.Max(0.05f, tuning.beamRecoilTime);
+                for (float t = 0f; t < tuning.beamTime; t += Time.deltaTime)
+                {
+                    float r = Mathf.Clamp01(t / recoil);
+                    lean = Mathf.Lerp(tuning.beamChargeLean + tuning.beamRecoilAngle, 0f, r * r * (3f - 2f * r));
+                    if (t < recoil) Walk(-direction, tuning.beamRecoilPush / recoil * (1f - r) * 2f);
+                    Bump();
+                    yield return null;
+                }
+                lean = 0f;
                 beam.SetActive(false);
             }
             Step = "빈틈";
@@ -246,6 +368,7 @@ namespace Game
                 Step = b == 0 ? "소총 조준" : $"소총 조준 {b + 1}";
                 Vector3 target = Player != null ? Player.transform.position : transform.position + transform.forward * 8f;
                 float aim = tuning.burstAimTime / Tempo;
+                ShooterAnim.SetUpper(Animator, ShooterAnim.UpperAim); // 하체는 옆걸음, 상체는 조준
                 for (float t = 0f; t < aim; t += Time.deltaTime)
                 {
                     StrafeStep();
@@ -255,6 +378,7 @@ namespace Game
                 HideAimLine();
                 Step = "소총 연사";
                 Bursts++;
+                ShooterAnim.SetUpper(Animator, ShooterAnim.UpperFire);
                 int shots = tuning.burstShots;
                 for (int s = 0; s < shots; s++)
                 {
@@ -272,6 +396,7 @@ namespace Game
                     yield return null;
                 }
             }
+            ShooterAnim.SetUpper(Animator, 0);
             Step = "빈틈";
             yield return Still(tuning.strafeRecover / Tempo, contact: true);
         }
@@ -294,18 +419,20 @@ namespace Game
             Step = "방패";
             ShieldRaises++;
             RaiseShield(true);
-            Play(ShooterAnim.Ready, 0.15f);
+            if (grip != null) grip.Weight = 0f; // 왼팔은 방패 자세(총은 오른손에 그대로)
+            Play(ShooterAnim.Shield, 0.15f);
             float duration = IsEnraged ? tuning.enragedShieldTime : tuning.shieldTime;
             float nextShot = tuning.shieldShotInterval * 0.5f;
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
                 FacePlayer(tuning.shieldTurnSpeed);
                 Vector3 forward = Flat(transform.forward).normalized;
-                ShowAimLine(forward, BeamLength(Flat(transform.position), forward), flat: true); // 앞으로 쏜다는 예고
+                Vector3 aimPoint = ShieldAimPoint();
+                ShowAimLineFromMuzzle(ShieldAimLineEnd(aimPoint, forward)); // 총구에서 앞으로 쏜다는 예고
                 if (t >= nextShot)
                 {
                     nextShot += tuning.shieldShotInterval / Tempo;
-                    Vector3 target = transform.position + forward * 12f;
+                    Vector3 target = aimPoint; // 총구 → 앞쪽 플레이어 거리의 가슴 높이(팔이 겨누는 곳)
                     FireBullet(target, 0f, tuning.shieldShotName);
                 }
                 Bump();
@@ -313,6 +440,7 @@ namespace Game
             }
             HideAimLine();
             RaiseShield(false);
+            if (grip != null) grip.Weight = 1f;
             Step = "빈틈";
             Play(ShooterAnim.Locomotion, 0.25f);
             yield return Still(tuning.shieldRecover / Tempo, contact: true);
@@ -432,6 +560,9 @@ namespace Game
             HideGrid();
             RaiseShield(false);
             if (beam != null) beam.SetActive(false);
+            ShooterAnim.SetUpper(Animator, 0);
+            lean = 0f;
+            if (grip != null && !IsDead) grip.Weight = 1f;
         }
 
         protected override IEnumerator FallDown()
@@ -469,17 +600,20 @@ namespace Game
             BulletsFired++;
         }
 
-        /// <summary>빔 · 빔 조준선 높이(바닥에서, m): 플레이어 가슴 높이 — 총구(약 2 m)로 두면 고라니 머리 위로 지나가 보여 맞는 판정과 어긋났다.</summary>
+        /// <summary>빔 높이 기준(바닥에서, m): 플레이어 가슴 위 — 총구(약 1.9 m)에서 수평으로 쏘면 고라니 머리 위로 지나가 보여 맞는 판정과 어긋났다.</summary>
         private float BeamHeight => tuning.targetCenterHeight + 0.3f;
 
-        private void ShowAimLine(Vector3 direction, float length, bool flat)
+        /// <summary>
+        /// 빔 · 빔 조준선 끝점. 판정 선(몸 가운데 start → direction · length, 높이 무시)의 끝에 둔다. 높이는 총구에서 내려오는 직선이
+        /// 조준 때 플레이어 거리(4 m..length)에서 <see cref="BeamHeight"/>를 지나게, 끝은 바닥 위 0.4 m보다 낮지 않게.
+        /// </summary>
+        private Vector3 BeamEndPoint(Vector3 start, Vector3 direction, float length)
         {
-            if (aimLine == null || muzzle == null) return;
-            Vector3 from = flat ? new Vector3(muzzle.position.x, GroundY + BeamHeight, muzzle.position.z) : muzzle.position;
-            Vector3 d = flat ? Flat(direction).normalized : direction.normalized;
-            aimLine.enabled = true;
-            aimLine.SetPosition(0, from);
-            aimLine.SetPosition(1, from + d * length);
+            float muzzleHeight = muzzle != null ? muzzle.position.y - GroundY : BeamHeight;
+            float distance = Mathf.Clamp(DistanceToPlayer, 4f, Mathf.Max(4f, length));
+            float height = muzzleHeight + (BeamHeight - muzzleHeight) * (length / distance);
+            height = Mathf.Clamp(height, 0.4f, Mathf.Max(muzzleHeight, BeamHeight));
+            return new Vector3(start.x, GroundY + height, start.z) + direction * length;
         }
 
         private void ShowAimLineTo(Vector3 target)
@@ -493,8 +627,32 @@ namespace Game
             aimLine.SetPosition(1, from + d * tuning.bulletRange);
         }
 
+        /// <summary>총구 → end 조준선. 시작점은 LateUpdate가 지금 자세의 총구로 다시 잡는다.</summary>
+        private void ShowAimLineFromMuzzle(Vector3 end)
+        {
+            if (aimLine == null || muzzle == null) return;
+            aimEnd = end;
+            aimFromMuzzle = true;
+            aimLine.enabled = true;
+            aimLine.SetPosition(0, muzzle.position);
+            aimLine.SetPosition(1, end);
+        }
+
+        /// <summary>방패 조준선 끝: 총구에서 겨누는 곳을 지나 방 끝 · 엄폐물까지(땅에 닿으면 거기까지).</summary>
+        private Vector3 ShieldAimLineEnd(Vector3 aimPoint, Vector3 forward)
+        {
+            Vector3 from = muzzle != null ? muzzle.position : aimPoint;
+            Vector3 d = aimPoint - from;
+            if (d.sqrMagnitude < 0.0001f) d = forward;
+            d.Normalize();
+            float length = BeamLength(Flat(transform.position), forward);
+            if (d.y < -0.001f) length = Mathf.Min(length, (from.y - GroundY) / -d.y);
+            return from + d * length;
+        }
+
         private void HideAimLine()
         {
+            aimFromMuzzle = false;
             if (aimLine != null) aimLine.enabled = false;
         }
 

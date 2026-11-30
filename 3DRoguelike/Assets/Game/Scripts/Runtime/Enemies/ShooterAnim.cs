@@ -24,6 +24,21 @@ namespace Game
         public const string ReadyState = "Ready";
         public const string DeathState = EnemyAnim.DeathState;
         public const string HitState = EnemyAnim.HitState;
+        /// <summary>방패 막기 자세(SwordAndShieldBlockIdle, 루프) — E-06 에너지 방패.</summary>
+        public const string ShieldState = "Shield";
+        /// <summary>가슴을 펴고 포효(StandingTauntBattlecry) — E-06 격노 전환, 길이는 격노 전환 시간에 맞춰 구움.</summary>
+        public const string TauntState = "Taunt";
+        /// <summary>바닥에서 일어섬(StandingUp) — E-06 등장 앞부분.</summary>
+        public const string StandUpState = "StandUp";
+        /// <summary>재장전 끝부분(Reloading 뒤쪽 구간) — E-06 등장 뒷부분.</summary>
+        public const string ReloadEndState = "ReloadEnd";
+
+        /// <summary>상체 레이어(덮어쓰기, 상체 Avatar Mask): 옆걸음하며 쏘기 — 하체는 Base의 Locomotion(Strafe), 상체는 조준 · 사격. 무게는 코드가 0/1로.</summary>
+        public const int UpperLayer = 2;
+        public const string UpperLayerName = "Upper";
+        public const string UpperNoneState = "UpperNone";
+        public const string UpperAimState = "UpperAim";
+        public const string UpperFireState = "UpperFire";
 
         public static readonly int MoveX = Animator.StringToHash(MoveXParameter);
         public static readonly int MoveZ = Animator.StringToHash(MoveZParameter);
@@ -35,5 +50,25 @@ namespace Game
         public static readonly int Ready = Animator.StringToHash(ReadyState);
         public static readonly int Death = Animator.StringToHash(DeathState);
         public static readonly int Hit = Animator.StringToHash(HitState);
+        public static readonly int Shield = Animator.StringToHash(ShieldState);
+        public static readonly int Taunt = Animator.StringToHash(TauntState);
+        public static readonly int StandUp = Animator.StringToHash(StandUpState);
+        public static readonly int ReloadEnd = Animator.StringToHash(ReloadEndState);
+        public static readonly int UpperNone = Animator.StringToHash(UpperNoneState);
+        public static readonly int UpperAim = Animator.StringToHash(UpperAimState);
+        public static readonly int UpperFire = Animator.StringToHash(UpperFireState);
+
+        /// <summary>상체 레이어를 켜고 그 상태로(없는 컨트롤러면 건너뜀). state = 0이면 끈다.</summary>
+        public static void SetUpper(Animator animator, int state)
+        {
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null || animator.layerCount <= UpperLayer) return;
+            if (state == 0)
+            {
+                animator.SetLayerWeight(UpperLayer, 0f);
+                return;
+            }
+            animator.SetLayerWeight(UpperLayer, 1f);
+            animator.CrossFadeInFixedTime(state, 0.08f, UpperLayer, 0f);
+        }
     }
 }

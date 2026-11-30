@@ -49,6 +49,10 @@ MonoBehaviour:
   beamRecover: 1
   beamShake: 0.5
   beamName: "\uB808\uC774\uC800\uD3EC"
+  beamChargeLean: 10
+  beamRecoilAngle: 16
+  beamRecoilPush: 0.5
+  beamRecoilTime: 0.35
   bursts: 3
   enragedBursts: 4
   burstAimTime: 0.45
@@ -78,5 +82,9 @@ MonoBehaviour:
   gridJumpClearance: 0.4
   gridRecover: 0.8
   gridName: "\uB808\uC774\uC800 \uACA9\uC790"
-  entranceTime: 2.2
+  enrageTauntTime: 2
+  enrageShake: 0.4
+  entranceTime: 2.5
+  entranceStandTime: 1.7
+  entranceReloadTime: 0.8
   entranceShake: 0.35

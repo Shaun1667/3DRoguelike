@@ -47,7 +47,7 @@ namespace Game.EditorTools
             float height = tuning.modelScale;
             Material skin = SuitShooterSetup.SuitMaterial("E06_Suit", Color.white, new Color(0.3f, 0.85f, 1f), 6f);
             var controller = SuitShooterSetup.BuildController(ControllerPath, height, tuning.strafeSpeed + 0.5f, tuning.walkSpeed, tuning.strafeSpeed,
-                tuning.entranceTime, 0f);
+                tuning.entranceTime, 0f, tuning.enrageTauntTime, tuning.entranceStandTime, tuning.entranceReloadTime);
 
             var root = new GameObject("Boss_E06");
             var body = new GameObject("Body");

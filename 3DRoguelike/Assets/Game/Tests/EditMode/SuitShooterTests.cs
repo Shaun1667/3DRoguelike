@@ -23,8 +23,8 @@ namespace Game.Tests
         static ShooterTuning Guard => AssetDatabase.LoadAssetAtPath<ShooterTuning>(GuardTuningPath);
         static E06BossTuning E06 => AssetDatabase.LoadAssetAtPath<E06BossTuning>(E06TuningPath);
 
-        static readonly string[] Loops = { "RifleIdle", "RifleAimingIdle", "FiringRifle", "RifleWalk", "RifleRun", "BackwardsRifleWalk", "StrafeLeft", "StrafeRight" };
-        static readonly string[] Once = { "Reloading", "HitReaction", "DeathFromTheFront" };
+        static readonly string[] Loops = { "RifleIdle", "RifleAimingIdle", "FiringRifle", "RifleWalk", "RifleRun", "BackwardsRifleWalk", "StrafeLeft", "StrafeRight", "SwordAndShieldBlockIdle" };
+        static readonly string[] Once = { "Reloading", "HitReaction", "DeathFromTheFront", "StandingTauntBattlecry", "StandingUp" };
 
         [Test]
         public void Model_IsHumanoid_AndClipsCopyItsAvatar()
@@ -41,11 +41,15 @@ namespace Game.Tests
                 Assert.That(importer.animationType, Is.EqualTo(ModelImporterAnimationType.Human), name);
                 Assert.That(importer.avatarSetup, Is.EqualTo(ModelImporterAvatarSetup.CopyFromOther), name);
                 Assert.That(importer.sourceAvatar, Is.SameAs(avatar), $"{name}: 모델 아바타 복사");
-                ModelImporterClipAnimation clip = importer.clipAnimations.Single();
-                Assert.That(clip.name, Is.EqualTo(name));
+                ModelImporterClipAnimation clip = importer.clipAnimations.Single(c => c.name == name);
                 Assert.That(clip.loopTime, Is.EqualTo(Loops.Contains(name)), $"{name} 루프");
                 Assert.That(clip.lockRootRotation && clip.lockRootHeightY, Is.True, $"{name}: 회전 · 높이 Bake Into Pose");
             }
+            // 일어서기는 루트가 옆으로 움직여 이동도 포즈에, 재장전은 전체 + 끝부분 두 클립
+            var standUp = (ModelImporter)AssetImporter.GetAtPath("Assets/Game/Art/Facility/E06/Animations/E06@StandingUp.fbx");
+            Assert.That(standUp.clipAnimations.Single().lockRootPositionXZ, Is.True, "StandingUp XZ Bake Into Pose");
+            var reload = (ModelImporter)AssetImporter.GetAtPath("Assets/Game/Art/Facility/E06/Animations/E06@Reloading.fbx");
+            Assert.That(reload.clipAnimations.Select(c => c.name), Is.EquivalentTo(new[] { "Reloading", "ReloadingEnd" }));
         }
 
         [Test]
@@ -143,7 +147,9 @@ namespace Game.Tests
                 Is.EqualTo((3, 4, 0.45f, 3, 0.12f, 8, 20f, 3.0f)));
             Assert.That((t.shieldTime, t.enragedShieldTime, t.shieldArc, t.shieldTurnSpeed, t.shieldShotInterval), Is.EqualTo((4f, 5f, 140f, 55f, 1.0f)));
             Assert.That((t.gridSpacing, t.gridLineWidth, t.gridWarnTime, t.gridActiveTime, t.gridWaves, t.gridDamage), Is.EqualTo((3.2f, 1.0f, 1.2f, 0.4f, 2, 20)));
-            Assert.That((t.entranceTime, t.enragedTempo), Is.EqualTo((2.2f, 1.2f)));
+            Assert.That((t.entranceTime, t.entranceStandTime, t.entranceReloadTime, t.enrageTauntTime, t.enragedTempo), Is.EqualTo((2.5f, 1.7f, 0.8f, 2.0f, 1.2f)));
+            Assert.That(t.entranceStandTime + t.entranceReloadTime, Is.EqualTo(t.entranceTime).Within(1e-4f), "등장 = 일어섬 + 장전 끝");
+            Assert.That((t.beamChargeLean, t.beamRecoilAngle, t.beamRecoilPush, t.beamRecoilTime), Is.EqualTo((10f, 16f, 0.5f, 0.35f)));
             Assert.That(t.Patterns, Is.EqualTo(new[] { BossPattern.LaserCannon, BossPattern.RifleStrafe, BossPattern.EnergyShield, BossPattern.LaserGrid }));
             Assert.That(t.EnragedOnlyPatterns, Is.EqualTo(new[] { BossPattern.LaserGrid }));
             Assert.That(t.intro, Is.Null, "긴 연출 없음 — 이름 + 장전 + 흔들림");
@@ -240,8 +246,22 @@ namespace Game.Tests
             Material skin = boss.GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMaterial;
             Assert.That(skin.GetColor("_EmissionColor").maxColorComponent, Is.GreaterThan(3f), "수트 발광 진하게");
             var controller = (AnimatorController)boss.GetComponentInChildren<Animator>(true).runtimeAnimatorController;
-            AnimatorState reload = controller.layers[0].stateMachine.states.First(s => s.state.name == ShooterAnim.ReloadState).state;
-            Assert.That(((AnimationClip)reload.motion).length / reload.speed, Is.EqualTo(t.entranceTime).Within(1e-3f), "등장 장전 동작 = 등장 시간");
+            ChildAnimatorState[] states = controller.layers[0].stateMachine.states;
+            AnimatorState State(string name) => states.First(s => s.state.name == name).state;
+            float Seconds(AnimatorState s) => ((AnimationClip)s.motion).length / s.speed;
+            Assert.That(State(ShooterAnim.StandUpState).motion.name, Is.EqualTo("StandingUp"));
+            Assert.That(Seconds(State(ShooterAnim.StandUpState)), Is.EqualTo(t.entranceStandTime).Within(1e-3f), "일어섬 = 등장 앞부분 시간");
+            Assert.That(State(ShooterAnim.ReloadEndState).motion.name, Is.EqualTo("ReloadingEnd"));
+            Assert.That(Seconds(State(ShooterAnim.ReloadEndState)), Is.EqualTo(t.entranceReloadTime).Within(1e-3f), "장전 끝 = 등장 뒷부분 시간");
+            Assert.That(State(ShooterAnim.TauntState).motion.name, Is.EqualTo("StandingTauntBattlecry"));
+            Assert.That(Seconds(State(ShooterAnim.TauntState)), Is.EqualTo(t.enrageTauntTime).Within(1e-3f), "격노 포효 = 격노 전환 시간");
+            Assert.That(State(ShooterAnim.ShieldState).motion.name, Is.EqualTo("SwordAndShieldBlockIdle"));
+            AnimatorControllerLayer upper = controller.layers[ShooterAnim.UpperLayer];
+            Assert.That((upper.name, upper.blendingMode, upper.defaultWeight, upper.iKPass), Is.EqualTo((ShooterAnim.UpperLayerName, AnimatorLayerBlendingMode.Override, 0f, true)));
+            Assert.That(upper.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm) && upper.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.Body), Is.True, "상체");
+            Assert.That(upper.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftLeg) || upper.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.Root), Is.False, "하체 · 루트는 옆걸음 그대로");
+            Assert.That(upper.stateMachine.states.Select(s => s.state.name), Is.SupersetOf(new[] { ShooterAnim.UpperAimState, ShooterAnim.UpperFireState }));
+            Assert.That(upper.stateMachine.states.First(s => s.state.name == ShooterAnim.UpperFireState).state.motion.name, Is.EqualTo("FiringRifle"));
         }
 
         [Test]

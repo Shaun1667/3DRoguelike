@@ -41,21 +41,33 @@ namespace Game.EditorTools
         /// <summary>죽는 동작이 끝나는 때(사라질 때까지 시간의 비율 — E 개체와 같음).</summary>
         private const float DeathFallShare = 0.7f;
 
-        /// <summary>동작 표: 파일 이름(E06@{이름}) · 루프 · 앞뒤 이동을 포즈에 굽기(쓰러짐 · 맞음) · 더하기 레이어용(첫 프레임 기준).</summary>
-        internal static readonly (string name, bool loop, bool bakeMove, bool additive)[] Clips =
+        /// <summary>
+        /// 동작 표: 클립 이름 · 파일(E06@{file}) · 구간(프레임, last &lt; 0이면 파일 끝까지) · 루프 · 앞뒤 이동을 포즈에 굽기(쓰러짐 · 맞음 · 일어섬) · 더하기 레이어용(첫 프레임 기준).
+        /// 파일 하나에서 클립 여럿을 자를 수 있다(Reloading → 전체 + 끝부분).
+        /// </summary>
+        internal static readonly (string name, string file, int first, int last, bool loop, bool bakeMove, bool additive)[] Clips =
         {
-            ("RifleIdle", true, false, false),
-            ("RifleAimingIdle", true, false, false),
-            ("FiringRifle", true, false, false),
-            ("Reloading", false, false, false),
-            ("HitReaction", false, true, true),
-            ("DeathFromTheFront", false, true, false),
-            ("RifleWalk", true, false, false),
-            ("RifleRun", true, false, false),
-            ("BackwardsRifleWalk", true, false, false),
-            ("StrafeLeft", true, false, false),
-            ("StrafeRight", true, false, false),
+            ("RifleIdle", "RifleIdle", 0, -1, true, false, false),
+            ("RifleAimingIdle", "RifleAimingIdle", 0, -1, true, false, false),
+            ("FiringRifle", "FiringRifle", 0, -1, true, false, false),
+            ("Reloading", "Reloading", 0, -1, false, false, false),
+            ("ReloadingEnd", "Reloading", ReloadEndFirstFrame, -1, false, false, false),
+            ("HitReaction", "HitReaction", 0, -1, false, true, true),
+            ("DeathFromTheFront", "DeathFromTheFront", 0, -1, false, true, false),
+            ("RifleWalk", "RifleWalk", 0, -1, true, false, false),
+            ("RifleRun", "RifleRun", 0, -1, true, false, false),
+            ("BackwardsRifleWalk", "BackwardsRifleWalk", 0, -1, true, false, false),
+            ("StrafeLeft", "StrafeLeft", 0, -1, true, false, false),
+            ("StrafeRight", "StrafeRight", 0, -1, true, false, false),
+            // 2026-11-30 감독이 더 받음: 방패 막기 · 격노 포효 · 바닥에서 일어섬(루트가 옆으로 움직여 이동도 포즈에 굽음)
+            ("SwordAndShieldBlockIdle", "SwordAndShieldBlockIdle", 0, -1, true, false, false),
+            ("StandingTauntBattlecry", "StandingTauntBattlecry", 0, -1, false, false, false),
+            ("StandingUp", "StandingUp", 0, -1, false, true, false),
         };
+
+        /// <summary>재장전 끝부분 시작 프레임(새 탄창을 넣고 장전하는 뒤쪽 구간, 원본 0~99) — E-06 등장 끝.</summary>
+        internal const int ReloadEndFirstFrame = 60;
+        internal const string UpperMaskPath = Folder + "/Controllers/UpperBody.mask";
 
         /// <summary>
         /// ⑤ 종 표: 종 → 모델(비면 늑대 ⑤ 경비병 프리팹이 대신). 새 ⑤ 모델 = 이 표의 그 줄에 파일을 넣고 Setup Test Room
@@ -357,12 +369,14 @@ namespace Game.EditorTools
             return null;
         }
 
-        /// <summary>동작 FBX: Humanoid · 모델 아바타 복사 · 클립 하나(이름 = 파일 이름 뒤쪽), 회전 · 높이 굽기(제자리), 표의 루프 · 이동 굽기 · 더하기 기준.</summary>
+        /// <summary>동작 FBX: Humanoid · 모델 아바타 복사 · 표의 클립(파일마다 모아서), 회전 · 높이 굽기(제자리), 표의 구간 · 루프 · 이동 굽기 · 더하기 기준.</summary>
         private static void ImportClips(Avatar avatar)
         {
-            foreach ((string name, bool loop, bool bakeMove, bool additive) in Clips)
+            var files = new List<string>();
+            foreach (var c in Clips) if (!files.Contains(c.file)) files.Add(c.file);
+            foreach (string file in files)
             {
-                string path = ClipPath(name);
+                string path = ClipPath(file);
                 if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
                 {
                     Debug.LogWarning($"[SuitShooterSetup] 동작 파일이 없습니다: {path}");
@@ -382,37 +396,57 @@ namespace Game.EditorTools
                     importer.importLights = false;
                     importer.SaveAndReimport();
                 }
-                ModelImporterClipAnimation[] defaults = importer.defaultClipAnimations;
-                if (defaults.Length == 0) continue;
-                ModelImporterClipAnimation clip = defaults[0];
-                clip.name = name;
-                clip.loopTime = loop;
-                clip.loopPose = loop;
-                clip.lockRootRotation = true;          // 회전: 포즈에 굽기
-                clip.keepOriginalOrientation = true;
-                clip.lockRootHeightY = true;           // 높이: 포즈에 굽기
-                clip.keepOriginalPositionY = true;
-                clip.heightFromFeet = false;
-                clip.lockRootPositionXZ = bakeMove;    // 앞뒤: 쓰러짐 · 맞음만 포즈에(나머지는 제자리 — 이동은 NavMesh · 코드)
-                clip.keepOriginalPositionXZ = bakeMove;
-                clip.hasAdditiveReferencePose = additive;
-                clip.additiveReferencePoseFrame = additive ? clip.firstFrame : 0f;
-                ModelImporterClipAnimation[] now = importer.clipAnimations;
-                bool same = now != null && now.Length == 1 && now[0].name == clip.name && now[0].loopTime == clip.loopTime && now[0].loopPose == clip.loopPose
-                    && now[0].lockRootRotation && now[0].keepOriginalOrientation && now[0].lockRootHeightY && now[0].keepOriginalPositionY && !now[0].heightFromFeet
-                    && now[0].lockRootPositionXZ == bakeMove && now[0].keepOriginalPositionXZ == bakeMove && now[0].hasAdditiveReferencePose == additive
-                    && now[0].firstFrame == clip.firstFrame && now[0].lastFrame == clip.lastFrame;
-                if (same) continue;
-                importer.clipAnimations = new[] { clip };
+                if (importer.defaultClipAnimations.Length == 0) continue;
+                var wanted = new List<ModelImporterClipAnimation>();
+                foreach (var entry in Clips)
+                {
+                    if (entry.file != file) continue;
+                    ModelImporterClipAnimation clip = importer.defaultClipAnimations[0]; // 부를 때마다 새 것
+                    float end = clip.lastFrame;
+                    clip.name = entry.name;
+                    clip.firstFrame = Mathf.Min(entry.first, end - 1f);
+                    clip.lastFrame = entry.last < 0 ? end : Mathf.Min(entry.last, end);
+                    clip.loopTime = entry.loop;
+                    clip.loopPose = entry.loop;
+                    clip.lockRootRotation = true;          // 회전: 포즈에 굽기
+                    clip.keepOriginalOrientation = true;
+                    clip.lockRootHeightY = true;           // 높이: 포즈에 굽기
+                    clip.keepOriginalPositionY = true;
+                    clip.heightFromFeet = false;
+                    clip.lockRootPositionXZ = entry.bakeMove;    // 앞뒤: 쓰러짐 · 맞음 · 일어섬만 포즈에(나머지는 제자리 — 이동은 NavMesh · 코드)
+                    clip.keepOriginalPositionXZ = entry.bakeMove;
+                    clip.hasAdditiveReferencePose = entry.additive;
+                    clip.additiveReferencePoseFrame = entry.additive ? clip.firstFrame : 0f;
+                    wanted.Add(clip);
+                }
+                if (SameClips(importer.clipAnimations, wanted)) continue;
+                importer.clipAnimations = wanted.ToArray();
                 importer.SaveAndReimport();
             }
         }
 
-        private static string ClipPath(string name) => $"{AnimFolder}/E06@{name}.fbx";
+        private static bool SameClips(ModelImporterClipAnimation[] now, List<ModelImporterClipAnimation> wanted)
+        {
+            if (now == null || now.Length != wanted.Count) return false;
+            for (int i = 0; i < now.Length; i++)
+            {
+                ModelImporterClipAnimation a = now[i], b = wanted[i];
+                if (a.name != b.name || a.firstFrame != b.firstFrame || a.lastFrame != b.lastFrame || a.loopTime != b.loopTime || a.loopPose != b.loopPose
+                    || a.lockRootRotation != b.lockRootRotation || a.keepOriginalOrientation != b.keepOriginalOrientation || a.lockRootHeightY != b.lockRootHeightY
+                    || a.keepOriginalPositionY != b.keepOriginalPositionY || a.heightFromFeet != b.heightFromFeet || a.lockRootPositionXZ != b.lockRootPositionXZ
+                    || a.keepOriginalPositionXZ != b.keepOriginalPositionXZ || a.hasAdditiveReferencePose != b.hasAdditiveReferencePose
+                    || a.additiveReferencePoseFrame != b.additiveReferencePoseFrame) return false;
+            }
+            return true;
+        }
+
+        private static string ClipPath(string file) => $"{AnimFolder}/E06@{file}.fbx";
 
         internal static AnimationClip Clip(string name)
         {
-            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ClipPath(name)))
+            string file = name;
+            foreach (var c in Clips) if (c.name == name) file = c.file;
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ClipPath(file)))
             {
                 if (asset is AnimationClip clip && !clip.name.StartsWith("__preview__") && clip.name == name) return clip;
             }
@@ -425,7 +459,8 @@ namespace Game.EditorTools
         /// 사격 적 컨트롤러(<see cref="ShooterAnim"/> 이름)를 같은 에셋에 다시 만든다. Base(IK Pass): Locomotion 2D 블렌드(MoveX · MoveZ, 몸 기준 m/s) · Aim · Fire · Reload · Ready · Death.
         /// 블렌드 자리 = 게임 이동 빠르기, 클립 재생 빠르기 = 이동 빠르기 ÷ (원래 빠르기 × 키/1.8) — 발이 덜 미끄러지게. Hit 레이어: 더하기(HitReaction).
         /// </summary>
-        internal static AnimatorController BuildController(string path, float height, float runSpeed, float backSpeed, float strafeSpeed, float reloadSeconds, float deathSeconds)
+        internal static AnimatorController BuildController(string path, float height, float runSpeed, float backSpeed, float strafeSpeed, float reloadSeconds, float deathSeconds,
+            float tauntSeconds = 0f, float standUpSeconds = 0f, float reloadEndSeconds = 0f)
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
             if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
@@ -468,10 +503,18 @@ namespace Game.EditorTools
             AddState(machine, ShooterAnim.AimState, Clip("RifleAimingIdle"), 1f, false);
             AddState(machine, ShooterAnim.FireState, Clip("FiringRifle"), 1f, false);
             AnimationClip reload = Clip("Reloading");
-            AddState(machine, ShooterAnim.ReloadState, reload, reload != null && reloadSeconds > 0.01f ? reload.length / reloadSeconds : 1f, true);
+            AddState(machine, ShooterAnim.ReloadState, reload, Fit(reload, reloadSeconds), true);
             AddState(machine, ShooterAnim.ReadyState, Clip("RifleIdle"), 1f, false);
             AnimationClip death = Clip("DeathFromTheFront");
-            AddState(machine, ShooterAnim.DeathState, death, death != null && deathSeconds > 0.01f ? death.length / deathSeconds : 1f, false);
+            AddState(machine, ShooterAnim.DeathState, death, Fit(death, deathSeconds), false);
+            // 2026-11-30 추가 동작: 방패 막기(루프) · 격노 포효(격노 전환 시간에 맞춤) · 일어섬 + 재장전 끝(등장 시간에 맞춤)
+            AddState(machine, ShooterAnim.ShieldState, Clip("SwordAndShieldBlockIdle"), 1f, false);
+            AnimationClip taunt = Clip("StandingTauntBattlecry");
+            AddState(machine, ShooterAnim.TauntState, taunt, Fit(taunt, tauntSeconds), false);
+            AnimationClip standUp = Clip("StandingUp");
+            AddState(machine, ShooterAnim.StandUpState, standUp, Fit(standUp, standUpSeconds), false);
+            AnimationClip reloadEnd = Clip("ReloadingEnd");
+            AddState(machine, ShooterAnim.ReloadEndState, reloadEnd, Fit(reloadEnd, reloadEndSeconds), false);
 
             var hitMachine = new AnimatorStateMachine { name = ShooterAnim.HitState, hideFlags = HideFlags.HideInHierarchy };
             AssetDatabase.AddObjectToAsset(hitMachine, controller);
@@ -494,8 +537,48 @@ namespace Game.EditorTools
             done.duration = 0.12f;
             done.hasFixedDuration = true;
 
+            // 상체 레이어(덮어쓰기 · 상체 마스크 · IK Pass): 하체는 Base의 Strafe, 상체는 조준 · 사격 — Mixamo에 옆걸음 사격 동작이 없어 섞는다. 무게 0에서 시작(코드가 켬)
+            var upperMachine = new AnimatorStateMachine { name = ShooterAnim.UpperLayerName, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(upperMachine, controller);
+            controller.AddLayer(new AnimatorControllerLayer
+            {
+                name = ShooterAnim.UpperLayerName,
+                stateMachine = upperMachine,
+                defaultWeight = 0f,
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                avatarMask = UpperBodyMask(),
+                iKPass = true,
+            });
+            AnimatorState upperNone = upperMachine.AddState(ShooterAnim.UpperNoneState);
+            upperMachine.defaultState = upperNone;
+            AddState(upperMachine, ShooterAnim.UpperAimState, Clip("RifleAimingIdle"), 1f, false);
+            AddState(upperMachine, ShooterAnim.UpperFireState, Clip("FiringRifle"), 1f, false);
+
             EditorUtility.SetDirty(controller);
             return controller;
+        }
+
+        /// <summary>길이를 seconds에 맞추는 재생 빠르기(0이면 1).</summary>
+        private static float Fit(AnimationClip clip, float seconds) => clip != null && seconds > 0.01f ? clip.length / seconds : 1f;
+
+        /// <summary>상체 Avatar Mask(몸통 · 머리 · 두 팔 · 손가락 · 손 IK, 하체 · 루트 빼기). 같은 에셋을 고쳐 쓴다.</summary>
+        internal static AvatarMask UpperBodyMask()
+        {
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperMaskPath);
+            if (mask == null)
+            {
+                mask = new AvatarMask();
+                AssetDatabase.CreateAsset(mask, UpperMaskPath);
+            }
+            for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+            {
+                var part = (AvatarMaskBodyPart)i;
+                bool upper = part == AvatarMaskBodyPart.Body || part == AvatarMaskBodyPart.Head || part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.RightArm
+                    || part == AvatarMaskBodyPart.LeftFingers || part == AvatarMaskBodyPart.RightFingers || part == AvatarMaskBodyPart.LeftHandIK || part == AvatarMaskBodyPart.RightHandIK;
+                mask.SetHumanoidBodyPartActive(part, upper);
+            }
+            EditorUtility.SetDirty(mask);
+            return mask;
         }
 
         private static float Rate(float speed, float nominal) => Mathf.Clamp(speed / Mathf.Max(0.01f, nominal), 0.6f, 1.8f);

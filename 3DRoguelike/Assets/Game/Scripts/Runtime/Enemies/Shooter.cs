@@ -66,6 +66,7 @@ namespace Game
             Health.Died += () =>
             {
                 if (grip != null) grip.Weight = 0f; // 쓰러질 때 왼손을 총에서 떼다
+                ShooterAnim.SetUpper(rigAnimator, 0);
             };
         }
 
@@ -98,11 +99,13 @@ namespace Game
                         break;
                     }
                     FaceToward(aimPoint - transform.position, tuning.turnSpeed);
+                    KeepStrafing();
                     DrawAimLine();
                     if (TimerDone) BeginFiring();
                     break;
                 case State.Firing:
                     FaceToward(aimPoint - transform.position, tuning.turnSpeed);
+                    KeepStrafing();
                     if (Time.time >= nextShotTime) FireOne();
                     break;
                 case State.Recovering:
@@ -193,13 +196,30 @@ namespace Game
             return true;
         }
 
+        /// <summary>
+        /// 조준 · 사격 중 옆걸음(3-14 후속): 거리 띠 안이면 하체는 옆걸음을 이어가고 상체 레이어가 조준 · 사격을 덮는다.
+        /// 띠 밖(너무 가깝거나 멀면)이면 멈춰 선다. 겨눈 자리(aimPoint)는 그대로.
+        /// </summary>
+        private void KeepStrafing()
+        {
+            if (Player == null || !Agent.isOnNavMesh) return;
+            Vector3 offset = ToPlayer;
+            float distance = offset.magnitude;
+            if (distance < tuning.keepMin || distance > tuning.keepMax)
+            {
+                StopMoving();
+                return;
+            }
+            Strafe(distance > 0.001f ? -offset / distance : -transform.forward);
+        }
+
         private void BeginAim()
         {
-            StopMoving();
             aimPoint = Player.transform.position;
             state = State.Aiming;
             StartTimer(tuning.aimTime);
-            PlayAnimation(ShooterAnim.Aim, 0.12f);
+            PlayLocomotion(); // 하체: 이동(옆걸음 · 서 있음)
+            ShooterAnim.SetUpper(rigAnimator, ShooterAnim.UpperAim); // 상체: 조준
             if (aimLine != null)
             {
                 aimLine.enabled = true;
@@ -228,7 +248,7 @@ namespace Game
             shotIndex = 0;
             nextShotTime = Time.time;
             Bursts++;
-            PlayAnimation(ShooterAnim.Fire, 0.06f);
+            ShooterAnim.SetUpper(rigAnimator, ShooterAnim.UpperFire);
         }
 
         private void FireOne()
@@ -266,6 +286,8 @@ namespace Game
 
         private void EndBurst()
         {
+            ShooterAnim.SetUpper(rigAnimator, 0);
+            StopMoving();
             nextBurstTime = Time.time + tuning.burstRecover + tuning.burstCooldown;
             if (ammo <= 0)
             {
@@ -279,6 +301,7 @@ namespace Game
         private void BeginReload()
         {
             StopMoving();
+            ShooterAnim.SetUpper(rigAnimator, 0);
             HideWarnings();
             state = State.Reloading;
             Reloads++;
@@ -289,6 +312,7 @@ namespace Game
 
         private void CancelAttack()
         {
+            ShooterAnim.SetUpper(rigAnimator, 0);
             HideWarnings();
             PlayLocomotion();
             state = State.Positioning;

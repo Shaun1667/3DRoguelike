@@ -29,8 +29,9 @@ namespace Game
 
         private void OnAnimatorIK(int layerIndex)
         {
-            if (layerIndex != 0 || leftGrip == null || animator == null) return;
-            weight = Mathf.MoveTowards(weight, Weight, blendSpeed * Time.deltaTime);
+            // IK Pass가 켜진 레이어마다 불린다(Base · 상체 덮어쓰기 레이어) — 나중 레이어가 팔을 덮어도 왼손이 손잡이에 남게 매번 건다
+            if (leftGrip == null || animator == null) return;
+            if (layerIndex == 0) weight = Mathf.MoveTowards(weight, Weight, blendSpeed * Time.deltaTime);
             animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, weight);
             animator.SetIKRotationWeight(AvatarIKGoal.LeftHand, 0f);
             if (weight > 0f) animator.SetIKPosition(AvatarIKGoal.LeftHand, leftGrip.position);
