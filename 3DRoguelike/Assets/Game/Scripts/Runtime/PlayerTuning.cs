@@ -47,6 +47,8 @@ namespace Game
         [Tooltip("이펙트가 생기는 자리. 플레이어 발밑 기준 (x 오른쪽, y 위, z 앞)")]
         public Vector3 meleeEffectOffset = new Vector3(0f, 0.8f, 0.3f);
         [Min(0f)] public float meleeEffectScale = 0.6f;
+        [Tooltip("Beast 평타 단계 표(평타 가속 → 범위 강화 → 돌진 할퀴기 → Q 고속화, BALANCE 20). 비면 단계 없음(위 값 그대로)")]
+        public BeastMeleeTable beastMelee;
 
         [Header("권총")]
         [Min(0)] public int pistolDamage = 6;
@@ -57,6 +59,12 @@ namespace Game
         [Min(0f)] public float pistolRange = 40f;
         [Tooltip("탄도 선이 보이는 시간(초)")]
         [Min(0f)] public float tracerTime = 0.05f;
+        [Tooltip("Human 총 단계 표(권총 → 돌격소총 → 레이저포 + E 미사일 포, BALANCE 19). 비면 위 권총 값만(단계 없음). 표의 권총 줄이 위 값과 같아야 한다(테스트)")]
+        public HumanWeaponTable humanWeapons;
+
+        [Header("바람(화면)")]
+        [Tooltip("전역 바람 값(Data/Wind.asset). 고라니가 켜질 때 셰이더로 보내고 둘레 풀을 눕힌다(PlayerWind). 비면 바람 없음")]
+        public WindSettings wind;
 
         [Header("구르기")]
         [Min(0f)] public float rollSpeed = 6f;

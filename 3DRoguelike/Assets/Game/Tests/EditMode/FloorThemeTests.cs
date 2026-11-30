@@ -183,26 +183,31 @@ namespace Game.Tests
             Assert.That(theme.startFloor.mainTexture.name, Is.EqualTo("Ground_DirtTrail"));
             Assert.That(theme.bossFloor.mainTexture.name, Is.EqualTo("Ground_DirtTrail"));
             Assert.That(theme.treasureFloor.mainTexture.name, Is.EqualTo("Ground_ForestFloor"));
-            Assert.That(theme.wall.mainTexture.name, Is.EqualTo("City_RubbleConcrete"));
+            Assert.That(theme.wall.mainTexture.name, Is.EqualTo("Hedge_BaseColor"), "다듬은 수풀 벽(2026-11-30)");
+            Assert.That(theme.wall.GetTexture("_BumpMap"), Is.Not.Null, "수풀 벽 노멀");
             // 시작 초록 · 보스 빨강 · 보물 노랑(회색 층과 같은 뜻)
             Color start = theme.startFloor.GetColor("_BaseColor"), boss = theme.bossFloor.GetColor("_BaseColor"), treasure = theme.treasureFloor.GetColor("_BaseColor");
             Assert.That(start.g, Is.GreaterThan(start.r));
             Assert.That(boss.r, Is.GreaterThan(boss.g));
             Assert.That(treasure.r, Is.GreaterThan(treasure.b));
             Assert.That(theme.floorTile, Is.EqualTo(6f));
-            Assert.That(theme.wallTile, Is.EqualTo(6f));
+            Assert.That(theme.wallTile, Is.EqualTo(2.5f));
             Assert.That(theme.fog, Is.True);
             Assert.That(theme.fogStart, Is.EqualTo(20f));
             Assert.That(theme.fogEnd, Is.EqualTo(90f));
             Assert.That(theme.sunIntensity, Is.EqualTo(1.05f));
 
-            Assert.That(theme.props.Length, Is.EqualTo(13));
+            Assert.That(theme.props.Length, Is.EqualTo(41));
+            Assert.That(theme.groundPropsPerCell, Is.EqualTo(new Vector2Int(40, 60)));
+            Assert.That(theme.openPropsPerCell, Is.EqualTo(new Vector2Int(2, 4)));
             foreach (FloorTheme.Prop prop in theme.props)
             {
                 Assert.That(prop.prefab, Is.Not.Null);
                 string path = AssetDatabase.GetAssetPath(prop.prefab);
                 Assert.That(path.StartsWith("Assets/Game/Prefabs/World/Forest/") || path.StartsWith("Assets/Game/Prefabs/World/City/"), Is.True, path);
-                Assert.That(prop.prefab.GetComponent<BoxCollider>(), Is.Not.Null, prop.prefab.name);
+                Assert.That(prop.prefab.name, Is.Not.EqualTo("Forest_Rock").And.Not.EqualTo("Forest_Log").And.Not.EqualTo("Forest_Stump"), "도형 바위 · 통나무 · 그루터기는 VARCO 소품으로 바뀜");
+                if (prop.place == DressingPlace.Ground) Assert.That(prop.prefab.GetComponentsInChildren<Collider>(true), Is.Empty, "바닥 장식은 충돌 없음 " + prop.prefab.name);
+                else Assert.That(prop.prefab.GetComponent<BoxCollider>(), Is.Not.Null, prop.prefab.name);
             }
             var floor = AssetDatabase.LoadAssetAtPath<FloorTuning>("Assets/Game/Data/FloorTuning.asset");
             Assert.That(theme.wallBandDepth, Is.LessThan(floor.spawnWallMargin), "벽 장식은 적 자리보다 벽 쪽");
@@ -219,6 +224,7 @@ namespace Game.Tests
                     Assert.That(theme.props[i].prefab.GetComponent<BoxCollider>().size.y * theme.props[i].scale, Is.LessThanOrEqualTo(1.6f), theme.props[i].prefab.name);
                     continue;
                 }
+                if (kind.Place == DressingPlace.Ground) continue;
                 (float ex, float ez) = RoomDressingPlanner.Extents(kind, kind.YawOffset);
                 Assert.That(floor.wallThickness * 0.5f + settings.Gap + 2f * ez, Is.LessThanOrEqualTo(settings.WallBandDepth), theme.props[i].prefab.name);
             }
@@ -278,7 +284,8 @@ namespace Game.Tests
             Assert.That(ForestDigest(0x5EEDu), Is.EqualTo(ExpectedForestDigest));
         }
 
-        internal const string ExpectedForestDigest = "58D7A1290EEBFD6D";
+        // 3-12(2026-11-30): 숲 던전 1 적 구성이 ① 동물 13종 + ② 15%로 바뀌어 58D7A1290EEBFD6D → A907281294D06473(층 모양 · 장식은 그대로)
+        internal const string ExpectedForestDigest = "A907281294D06473";
 
         internal static string ForestDigest(uint seed)
         {

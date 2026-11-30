@@ -159,7 +159,7 @@ namespace Game.EditorTools
         // ---------- 모델 ----------
 
         /// <summary>정적 메시로: 크기 1(파일 단위), 뼈 · 애니메이션 · 카메라 · 조명 · 재질(프리팹에서 넣음) · 충돌체 없음, Read/Write 끔.</summary>
-        private static bool ConfigureModel(string path)
+        internal static bool ConfigureModel(string path)
         {
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (importer == null) return false;
@@ -187,7 +187,7 @@ namespace Game.EditorTools
 
         // ---------- 텍스처 ----------
 
-        private static Texture2D ConfigureTexture(string path, bool srgb, int maxSize, bool normal, bool keepAlpha, bool repeat = false)
+        internal static Texture2D ConfigureTexture(string path, bool srgb, int maxSize, bool normal, bool keepAlpha, bool repeat = false)
         {
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer == null)
@@ -223,7 +223,7 @@ namespace Game.EditorTools
         }
 
         /// <summary>ORM 원본 PNG에서 픽셀마다 바꾼 맵을 만든다. 내용이 같으면 파일을 다시 쓰지 않는다.</summary>
-        private static Texture2D DerivedTexture(string sourcePath, string path, int maxSize, bool keepAlpha, System.Func<Color32, Color32> convert)
+        internal static Texture2D DerivedTexture(string sourcePath, string path, int maxSize, bool keepAlpha, System.Func<Color32, Color32> convert)
         {
             var source = new Texture2D(2, 2);
             source.LoadImage(File.ReadAllBytes(sourcePath));
@@ -252,7 +252,7 @@ namespace Game.EditorTools
 
         // ---------- 머티리얼 ----------
 
-        private static Material PropMaterial(string path, Texture2D baseColor, Texture2D normal, Texture2D metallicSmooth, Texture2D occlusion)
+        internal static Material PropMaterial(string path, Texture2D baseColor, Texture2D normal, Texture2D metallicSmooth, Texture2D occlusion)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)

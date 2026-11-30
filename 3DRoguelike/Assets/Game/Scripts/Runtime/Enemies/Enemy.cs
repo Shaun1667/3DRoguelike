@@ -14,7 +14,7 @@ namespace Game
     [RequireComponent(typeof(NavMeshAgent))]
     public abstract class Enemy : MonoBehaviour
     {
-        [Tooltip("Mutant(네 발, 본능) 또는 E 개체(두 발, 체력 ×1.8 + 공격 하나 더)")]
+        [Tooltip("① 동물(체력 · 피해 배율) · ② Mutant(네 발, 본능) · ③ E 개체(두 발, 체력 ×1.8 + 공격 하나 더)")]
         [SerializeField] private EnemyGrade grade;
         [SerializeField] private Health health;
         [SerializeField] private HitFlash flash;
@@ -46,6 +46,8 @@ namespace Game
         public bool IsEvolved => grade == EnemyGrade.Evolved;
         public abstract EnemyTuning Tuning { get; }
         public string DisplayName => Tuning.NameFor(grade);
+        /// <summary>쓰러뜨리면 얻는 경험치(종 · 모습마다 튜닝 값).</summary>
+        public int Experience => Tuning.ExperienceFor(grade);
 
         protected NavMeshAgent Agent { get; private set; }
         /// <summary>플레이어 체력. 없으면 null(쫓지 않음).</summary>
@@ -301,9 +303,12 @@ protected void Pose(float leanAngle, float lift = 0f)
         {
             if (Player == null || Player.IsDead || PlayerIsSafe) return false;
             int before = Player.Current;
-            Player.TakeDamage(damage, $"{DisplayName}의 {attackName}");
+            Player.TakeDamage(GradeDamage(damage), $"{DisplayName}의 {attackName}");
             return Player.Current < before;
         }
+
+        /// <summary>수치 에셋의 공격 피해를 이 모습에 맞게(① 동물은 배율). HitPlayer는 이미 거친다 — 따로 맞히는 것(독액)만 부른다.</summary>
+        protected int GradeDamage(int damage) => Tuning.DamageFor(grade, damage);
 
         /// <summary>플레이어를 민다(멧돼지 돌진 등). 줄어드는 빠르기는 PlayerTuning.</summary>
         protected void PushPlayer(Vector3 velocity)

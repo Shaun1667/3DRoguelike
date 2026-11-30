@@ -11,6 +11,7 @@ namespace Game
             displayName = "너구리 Mutant";
             evolvedDisplayName = "너구리 E 개체";
             maxHealth = 14;
+            experience = 1; evolvedExperience = 2; // BALANCE 18
             moveSpeed = 3f;
             windupLeanAngle = 20f;
             strikeLeanAngle = 20f;

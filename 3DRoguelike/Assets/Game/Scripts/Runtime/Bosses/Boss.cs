@@ -56,6 +56,9 @@ namespace Game
         public BossPattern? CurrentPattern { get; private set; }
         /// <summary>지금 하는 일(디버그 · 확인용): 등장 · 대기 · 패턴의 단계 이름 · 빈틈 · 쓰러짐.</summary>
         public string Step { get; protected set; } = "등장";
+
+        /// <summary>싸움을 시작하는 짧은 등장 동작(곰 포효 등) 중인가. 이때는 Q 고속화를 쓸 수 없다(3-11).</summary>
+        public bool IsEntering { get; private set; }
         /// <summary>지금까지 시작한 패턴(순서대로).</summary>
         public IReadOnlyList<BossPattern> History => history;
         public string DisplayName => Tuning.displayName;
@@ -132,6 +135,7 @@ namespace Game
             if (fight != null) StopCoroutine(fight);
             fight = null;
             CurrentPattern = null;
+            IsEntering = false;
             Step = "등장";
             OnStopped();
             body.transform.localScale = BodyRestScale;
@@ -204,7 +208,9 @@ namespace Game
         {
             Step = "등장";
             IEnumerator entrance = Entrance();
+            IsEntering = entrance != null;
             if (entrance != null) yield return entrance;
+            IsEntering = false;
             yield return Idle(Tuning.fightDelay);
             while (true)
             {

@@ -15,8 +15,12 @@ namespace Game.Rules
         /// <summary>
         /// 저장 형식 번호. 칸을 바꾸면 올린다. <see cref="MinReadableVersion"/> ~ 이 번호 밖의 파일은 읽지 않는다(깨진 파일처럼 백업하고 새 판).
         /// 2(3-7): 성장 트리 노드 칸 <see cref="RunSaveData.metaNodes"/>.
+        /// 3(판 안 레벨): 경험치 · 레벨 · 고른 진화 · 건너뛴 몫(<see cref="RunSaveData.experience"/> …). 1 · 2는 레벨 1 · 경험치 0으로 읽는다.
         /// </summary>
-        public const int FormatVersion = 2;
+        public const int FormatVersion = 3;
+
+        /// <summary>레벨 · 진화 칸이 생긴 형식.</summary>
+        public const int LevelVersion = 3;
 
         /// <summary>읽을 수 있는 가장 오래된 형식. 1은 트리 노드 칸만 없고(빈 목록) 나머지가 같다.</summary>
         public const int MinReadableVersion = 1;
@@ -51,12 +55,16 @@ namespace Game.Rules
                 playerAmmo = session.PlayerAmmo,
                 unlocks = Names(stats.Upgrades.Unlocked()),
                 metaNodes = new List<string>(session.MetaNodes).ToArray(),
-                beast = stats.Beast,
-                human = stats.Human,
+                beast = stats.Beast - stats.DebugBeast, // 디버그로 더한 Beast도 담지 않는다(3-11)
+                human = stats.Human - stats.DebugHuman, // 디버그로 더한 Human은 담지 않는다(3-10)
                 battleRooms = stats.BattleRooms,
                 statsDungeonsCleared = stats.DungeonsCleared,
                 roomsCleared = stats.RoomsCleared,
                 kills = stats.Kills,
+                experience = stats.Level.Experience,
+                level = stats.Level.Level,
+                evolutions = new List<string>(stats.Level.EvolutionIds).ToArray(),
+                evolutionsSkipped = stats.Level.Skipped,
             };
             var taken = new string[stats.RewardsTaken.Count];
             for (int i = 0; i < taken.Length; i++) taken[i] = stats.RewardsTaken[i].Id;
@@ -81,7 +89,8 @@ namespace Game.Rules
         /// </summary>
         /// <param name="metaTree">성장 트리(3-7). 저장에 트리 노드가 있으면 여기서 id로 찾아 다시 건다(없거나 모르는 id면 읽지 않음).</param>
         public static bool TryRestore(RunSaveData data, IReadOnlyList<RewardDefinition> rewardTable, int dungeonCount, bool lastDungeonOpensNextRegion,
-                                      out RunSession session, out float elapsedSeconds, out string error, MetaTree metaTree = null)
+                                      out RunSession session, out float elapsedSeconds, out string error, MetaTree metaTree = null,
+                                      EvolutionTree evolutionTree = null)
         {
             session = null;
             elapsedSeconds = 0f;
@@ -89,7 +98,7 @@ namespace Game.Rules
             {
                 error = Check(data, rewardTable, dungeonCount, lastDungeonOpensNextRegion);
                 if (error != null) return false;
-                session = Build(data, rewardTable, metaTree, out error);
+                session = Build(data, rewardTable, metaTree, evolutionTree, out error);
                 if (session == null) return false;
                 elapsedSeconds = data.elapsedSeconds;
                 return true;
@@ -130,7 +139,7 @@ namespace Game.Rules
             return null;
         }
 
-        static RunSession Build(RunSaveData data, IReadOnlyList<RewardDefinition> rewardTable, MetaTree metaTree, out string error)
+        static RunSession Build(RunSaveData data, IReadOnlyList<RewardDefinition> rewardTable, MetaTree metaTree, EvolutionTree evolutionTree, out string error)
         {
             error = null;
             RunSeed.TryParse(data.seed, out RunSeed seed);
@@ -159,6 +168,21 @@ namespace Game.Rules
                     return null;
                 }
                 session.Stats.TakeReward(reward);
+            }
+            // 판 안 레벨 · 진화(형식 3부터): 고른 순서대로 다시 반영 — 성향 · 강화가 같아진다
+            if (data.version >= LevelVersion)
+            {
+                session.Stats.Level.Restore(data.experience, data.level, data.evolutionsSkipped);
+                foreach (string id in data.evolutions ?? Array.Empty<string>())
+                {
+                    if (evolutionTree == null || !evolutionTree.TryGet(id, out EvolutionNode node))
+                    {
+                        error = $"진화 '{id}'을 모름";
+                        return null;
+                    }
+                    session.Stats.Level.RestoreEvolution(node);
+                    session.Stats.ApplyEvolution(node);
+                }
             }
             if (session.Stats.Beast != data.beast || session.Stats.Human != data.human)
             {

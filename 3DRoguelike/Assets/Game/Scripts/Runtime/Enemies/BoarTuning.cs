@@ -11,6 +11,7 @@ namespace Game
             displayName = "멧돼지 Mutant";
             evolvedDisplayName = "멧돼지 E 개체";
             maxHealth = 70;
+            experience = 4; evolvedExperience = 7; // BALANCE 18
             moveSpeed = 2.6f;
             turnSpeed = 360f;
         }

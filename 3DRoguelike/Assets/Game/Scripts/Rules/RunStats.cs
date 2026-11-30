@@ -58,6 +58,66 @@ namespace Game.Rules
             return true;
         }
 
+        /// <summary>판 안 경험치 · 레벨 · 고른 진화(판마다 새로 — 로그라이크).</summary>
+        public RunLevel Level { get; } = new RunLevel();
+
+        /// <summary>
+        /// 적을 쓰러뜨려 경험치를 얻는다(판이 진행 중일 때만). 곡선대로 레벨이 오르면 진화를 고를 몫이 생긴다.
+        /// </summary>
+        /// <returns>이번에 오른 레벨 수</returns>
+        public int GainExperience(int amount, LevelCurve curve)
+        {
+            if (Outcome != RunOutcome.Playing || amount <= 0) return 0;
+            return Level.Add(amount, curve);
+        }
+
+        /// <summary>
+        /// 레벨업 몫으로 진화 하나를 고른다: 갈래 성향이 노드의 양만큼 오르고, 효과가 강화 합계에 더해진다(보상과 같은 합계).
+        /// 몫이 없거나 아직 열리지 않은 노드면 false.
+        /// </summary>
+        public bool TakeEvolution(EvolutionNode node, EvolutionTree tree)
+        {
+            if (node == null) throw new ArgumentNullException(nameof(node));
+            if (Outcome != RunOutcome.Playing || !Level.Take(node, tree, Upgrades)) return false;
+            ApplyEvolution(node);
+            return true;
+        }
+
+        /// <summary>성향 · 효과만 더한다(고르기 · 되살리기 같이).</summary>
+        internal void ApplyEvolution(EvolutionNode node)
+        {
+            if (node.Branch == Tendency.Beast) Beast += node.Amount; else Human += node.Amount;
+            Upgrades.AddEffects(node.Effects);
+        }
+
+        /// <summary>
+        /// 디버그 창 전용: Human을 바로 올린다(총 단계 확인). 고른 보상 · 진화가 아니라 저장에 담기지 않는다 — 이어 하면 고른 것만큼으로 돌아간다(핵심 설계 규칙 4).
+        /// </summary>
+        public void DebugAddHuman(int amount)
+        {
+            if (Outcome != RunOutcome.Playing) return;
+            int added = Math.Max(-Human, amount);
+            Human += added;
+            DebugHuman += added;
+        }
+
+        /// <summary>디버그 창으로 더한 Human(저장할 때 뺀다 — 저장의 성향은 고른 보상 · 진화와 맞아야 한다).</summary>
+        public int DebugHuman { get; private set; }
+
+        /// <summary>
+        /// 디버그 창 전용: Beast를 바로 올린다(평타 단계 확인, 3-11). <see cref="DebugAddHuman"/>과 같이 저장에 담기지 않는다.
+        /// </summary>
+        public void DebugAddBeast(int amount)
+        {
+            if (Outcome != RunOutcome.Playing) return;
+            int added = Math.Max(-Beast, amount);
+            Beast += added;
+            DebugBeast += added;
+        }
+
+        /// <summary>디버그 창으로 더한 Beast(저장할 때 뺀다).</summary>
+        public int DebugBeast { get; private set; }
+
         /// <summary>월드 판으로 쓴다(판 처음에 한 번).</summary>
         public void UseWorld(int dungeons)
         {

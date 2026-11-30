@@ -43,7 +43,7 @@ namespace Game
 
         private void Update()
         {
-            time += Time.deltaTime;
+            time += PlayerTime.Delta; // 플레이어 평타 이펙트 — 고속화 중에도 원래 빠르기(3-11)
             for (int i = 0; i < lines.Length; i++)
             {
                 float t = time - i * lineDelay;

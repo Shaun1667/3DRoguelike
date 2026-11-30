@@ -8,6 +8,8 @@ namespace Game.Rules
     {
         Wall,
         Open,
+        /// <summary>바닥 장식(풀 · 꽃 · 자갈 · 낙엽 · 버섯 · 웅덩이): 충돌 없이 방 바닥 곳곳에. 벽 · 엄폐물을 정한 뒤 같은 꾸미기 난수로 따로 정한다(<see cref="RoomDressingPlanner.PlanGround"/>).</summary>
+        Ground,
     }
 
     /// <summary>장식 한 종류. 바닥 자리 크기는 돌리기 전 폭(x) · 깊이(z, 정면 -Z 방향)(m).</summary>
@@ -162,13 +164,84 @@ namespace Game.Rules
             for (int i = 0; i < settings.Kinds.Count; i++)
             {
                 if (settings.Kinds[i].Weight <= 0f) continue;
-                (settings.Kinds[i].Place == DressingPlace.Wall ? wallKinds : openKinds).Add(i);
+                if (settings.Kinds[i].Place == DressingPlace.Wall) wallKinds.Add(i);
+                else if (settings.Kinds[i].Place == DressingPlace.Open) openKinds.Add(i); // 바닥 장식(Ground)은 PlanGround가 따로
             }
 
             var rooms = new IReadOnlyList<DressingPlacement>[layout.Rooms.Count];
             foreach (FloorRoom room in layout.Rooms)
             {
                 rooms[room.Id] = PlanRoom(layout, encounters.SpawnsFor(room.Id), settings, wallKinds, openKinds, random, room).AsReadOnly();
+            }
+            return new FloorDressing(rooms);
+        }
+
+        /// <summary>
+        /// 바닥 장식(Ground 종류)을 모든 방 바닥에 흩뿌린다. 충돌이 없어 길을 막지는 않지만 보기 좋게 문 · 문 → 가운데 길 · 가운데(보상물) · 적 자리는 비우고,
+        /// 벽 · 엄폐물(<paramref name="solid"/>)과 다른 바닥 장식에 겹치지 않게 둔다. 난수는 Plan에 쓴 꾸미기 난수를 이어 써서(부르는 쪽이 같은 것을 넘김)
+        /// 벽 · 엄폐물 자리는 바닥 장식이 있든 없든 같다.
+        /// </summary>
+        public static FloorDressing PlanGround(FloorLayout layout, FloorEncounters encounters, DressingSettings settings, FloorDressing solid,
+            int minPerCell, int maxPerCell, IRandom random)
+        {
+            if (layout == null) throw new ArgumentNullException(nameof(layout));
+            if (encounters == null) throw new ArgumentNullException(nameof(encounters));
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            if (random == null) throw new ArgumentNullException(nameof(random));
+            if (minPerCell < 0 || maxPerCell < minPerCell) throw new ArgumentOutOfRangeException(nameof(maxPerCell));
+
+            var groundKinds = new List<int>();
+            for (int i = 0; i < settings.Kinds.Count; i++)
+                if (settings.Kinds[i].Place == DressingPlace.Ground && settings.Kinds[i].Weight > 0f) groundKinds.Add(i);
+
+            var rooms = new IReadOnlyList<DressingPlacement>[layout.Rooms.Count];
+            foreach (FloorRoom room in layout.Rooms)
+            {
+                var placed = new List<DressingPlacement>();
+                var boxes = new List<Box>();
+                if (solid != null && room.Id < solid.RoomCount)
+                {
+                    foreach (DressingPlacement p in solid.For(room.Id))
+                    {
+                        (float sx, float sz) = Extents(settings.Kinds[p.Kind], p.Yaw);
+                        boxes.Add(new Box(p.X, p.Z, sx, sz));
+                    }
+                }
+                int cells = room.Width * room.Height;
+                (float cx, float cz) = FloorSpace.RoomCenter(layout, settings.CellSize, room);
+                float halfX = room.Width * settings.CellSize * 0.5f;
+                float halfZ = room.Height * settings.CellSize * 0.5f;
+                var doors = new List<(float x, float z)>();
+                foreach (FloorDoor door in layout.Doors)
+                    if (door.RoomA == room.Id || door.RoomB == room.Id) doors.Add(FloorSpace.DoorCenter(layout, settings.CellSize, door));
+                IReadOnlyList<SpawnPoint> spawns = encounters.SpawnsFor(room.Id);
+
+                // 수를 먼저 뽑는다(종류가 없어도 같은 난수 흐름)
+                int count = random.Range(minPerCell * cells, maxPerCell * cells + 1);
+                for (int n = 0; n < count && groundKinds.Count > 0; n++)
+                {
+                    int kindIndex = PickKind(settings.Kinds, groundKinds, random);
+                    DressingKind kind = settings.Kinds[kindIndex];
+                    for (int attempt = 0; attempt < AttemptsPerProp; attempt++)
+                    {
+                        float yaw = Wrap(kind.YawOffset + (random.NextFloat() * 2f - 1f) * kind.YawJitter);
+                        (float ex, float ez) = Extents(kind, yaw);
+                        float inner = settings.WallThickness * 0.5f + settings.Gap;
+                        float rangeX = halfX - inner - ex;
+                        float rangeZ = halfZ - inner - ez;
+                        if (rangeX <= 0f || rangeZ <= 0f) continue;
+                        float x = cx + (random.NextFloat() * 2f - 1f) * rangeX;
+                        float z = cz + (random.NextFloat() * 2f - 1f) * rangeZ;
+                        var box = new Box(x, z, ex, ez);
+                        if (box.DistanceTo(cx, cz) < settings.CenterClearance) continue;
+                        if (!Clear(box, boxes, doors, spawns, settings, settings.DoorClearance)) continue;
+                        if (OnLane(box, doors, cx, cz, settings.LaneHalfWidth)) continue;
+                        boxes.Add(box);
+                        placed.Add(new DressingPlacement(room.Id, kindIndex, x, z, yaw));
+                        break;
+                    }
+                }
+                rooms[room.Id] = placed.AsReadOnly();
             }
             return new FloorDressing(rooms);
         }

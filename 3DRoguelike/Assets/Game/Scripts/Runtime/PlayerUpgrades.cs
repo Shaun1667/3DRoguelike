@@ -29,10 +29,21 @@ namespace Game
 
         private bool inRun;
 
-        /// <summary>이 판의 강화 합계를 쓴다.</summary>
-        public void Use(UpgradeSheet runSheet)
+        private Func<int> humanSource;
+        private Func<int> beastSource;
+
+        /// <summary>판의 Beast 성향(평타 단계를 정함, <see cref="BeastMeleeLadder"/>). 판이 없으면 0.</summary>
+        public int Beast => beastSource != null ? beastSource() : 0;
+
+        /// <summary>판의 Human 성향(총 단계를 정함, <see cref="HumanWeaponLadder"/>). 판이 없으면 0.</summary>
+        public int Human => humanSource != null ? humanSource() : 0;
+
+        /// <summary>이 판의 강화 합계를 쓴다. human = 판 성향을 읽는 곳(총 단계).</summary>
+        public void Use(UpgradeSheet runSheet, Func<int> human = null, Func<int> beast = null)
         {
             if (runSheet == null) throw new ArgumentNullException(nameof(runSheet));
+            humanSource = human;
+            beastSource = beast;
             sheet.Changed -= OnSheetChanged;
             sheet = runSheet;
             inRun = true;

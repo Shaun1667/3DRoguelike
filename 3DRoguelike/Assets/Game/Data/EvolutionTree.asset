@@ -1,0 +1,205 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffddabcd91494ea48a78bf81c8a3b9dd, type: 3}
+  m_Name: EvolutionTree
+  m_EditorClassIdentifier: Game.Runtime::Game.EvolutionTable
+  levelCosts: 0a0000000f00000014000000190000001e00000023000000280000002d0000003200000037000000
+  extraPerLevel: 5
+  maxLevel: 30
+  choices: 3
+  nodes:
+  - id: evo_beast_muscle
+    displayName: "\uADFC\uC721 \uBC1C\uB2EC"
+    description: "\uC55E\uBC1C\uC5D0 \uD798\uC774 \uBD99\uB294\uB2E4"
+    branch: 0
+    amount: 1
+    effects:
+    - stat: 0
+      percent: 10
+    requires: 
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_beast_claw
+    displayName: "\uAC08\uACE0\uB9AC \uBC1C\uD1B1"
+    description: "\uBC1C\uD1B1\uC774 \uAD7D\uC5B4 \uAE4A\uAC8C \uD30C\uACE0\uB4E0\uB2E4"
+    branch: 0
+    amount: 1
+    effects:
+    - stat: 0
+      percent: 15
+    requires: evo_beast_muscle
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_beast_rend
+    displayName: "\uCC22\uC5B4\uBC1C\uAE30\uAE30"
+    description: "\uD55C \uBC88 \uD560\uD034\uBA74 \uC0B4\uC810\uC774 \uB5A8\uC5B4\uC9C4\uB2E4"
+    branch: 0
+    amount: 2
+    effects:
+    - stat: 0
+      percent: 20
+    requires: evo_beast_claw
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_beast_legs
+    displayName: "\uC9C8\uAE34 \uB4B7\uB2E4\uB9AC"
+    description: "\uB545\uC744 \uBC15\uCC28\uB294 \uD798\uC774 \uC138\uC9C4\uB2E4"
+    branch: 0
+    amount: 1
+    effects:
+    - stat: 1
+      percent: 5
+    requires: 
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_beast_spring
+    displayName: "\uB3C4\uC57D \uADFC\uC721"
+    description: "\uBAB8\uC744 \uB0A0\uB9AC\uB294 \uAC70\uB9AC\uAC00 \uB298\uC5B4\uB09C\uB2E4"
+    branch: 0
+    amount: 1
+    effects:
+    - stat: 1
+      percent: 5
+    - stat: 7
+      percent: 10
+    requires: evo_beast_legs
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_beast_evade
+    displayName: "\uC57C\uC0DD\uC758 \uD68C\uD53C"
+    description: "\uBCF8\uB2A5\uC774 \uBA3C\uC800 \uBAB8\uC744 \uAD74\uB9B0\uB2E4"
+    branch: 0
+    amount: 2
+    effects:
+    - stat: 7
+      percent: 15
+    - stat: 8
+      percent: 20
+    requires: evo_beast_spring
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_beast_cells
+    displayName: "\uC7AC\uC0DD \uC138\uD3EC"
+    description: "\uC2F8\uC6C0\uC774 \uB05D\uB098\uBA74 \uC0C1\uCC98\uAC00 \uC870\uAE08
+      \uC544\uBB38\uB2E4"
+    branch: 0
+    amount: 1
+    effects:
+    - stat: 2
+      percent: 5
+    requires: 
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_beast_scar
+    displayName: "\uD749\uD130 \uC870\uC9C1"
+    description: "\uC0C1\uCC98\uAC00 \uB354 \uBE68\uB9AC \uB2EB\uD78C\uB2E4"
+    branch: 0
+    amount: 1
+    effects:
+    - stat: 2
+      percent: 10
+    requires: evo_beast_cells
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_human_trigger
+    displayName: "\uBC29\uC544\uC1E0 \uAC10\uAC01"
+    description: "\uC190\uAC00\uB77D\uC774 \uCD1D\uC744 \uAE30\uC5B5\uD55C\uB2E4"
+    branch: 1
+    amount: 1
+    effects:
+    - stat: 3
+      percent: 10
+    requires: 
+    requiresUnlock: 1
+    comingLater: 0
+  - id: evo_human_stance
+    displayName: "\uC0AC\uACA9 \uC790\uC138"
+    description: "\uB450 \uBC1C\uB85C \uC11C\uC11C \uD754\uB4E4\uB9BC \uC5C6\uC774
+      \uC3DC\uB2E4"
+    branch: 1
+    amount: 1
+    effects:
+    - stat: 3
+      percent: 15
+    requires: evo_human_trigger
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_human_vital
+    displayName: "\uAE09\uC18C \uC0AC\uACA9"
+    description: "\uC5B4\uB514\uB97C \uC3F4\uC57C \uC4F0\uB7EC\uC9C0\uB294\uC9C0
+      \uC548\uB2E4"
+    branch: 1
+    amount: 2
+    effects:
+    - stat: 3
+      percent: 20
+    requires: evo_human_stance
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_human_bandolier
+    displayName: "\uD0C4\uB760"
+    description: "\uD0C4\uC744 \uBAB8\uC5D0 \uB450\uB974\uACE0 \uB2E4\uB2CC\uB2E4"
+    branch: 1
+    amount: 1
+    effects:
+    - stat: 4
+      percent: 15
+    requires: 
+    requiresUnlock: 1
+    comingLater: 0
+  - id: evo_human_drill
+    displayName: "\uC870\uC900 \uD6C8\uB828"
+    description: "\uB208\uACFC \uC190\uC774 \uAC19\uC774 \uC6C0\uC9C1\uC778\uB2E4"
+    branch: 1
+    amount: 1
+    effects:
+    - stat: 5
+      percent: 15
+    - stat: 6
+      percent: 15
+    requires: evo_human_trigger
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_human_knife
+    displayName: "\uCE7C \uB2E4\uB8E8\uAE30"
+    description: "\uB9E8\uC190 \uB300\uC2E0 \uB0A0\uC744 \uC950\uB294 \uBC95\uC744
+      \uC775\uD78C\uB2E4"
+    branch: 1
+    amount: 1
+    effects:
+    - stat: 0
+      percent: 10
+    requires: 
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_human_axe
+    displayName: "\uB3C4\uB07C \uD718\uB450\uB974\uAE30"
+    description: "\uBB34\uAC8C\uB97C \uC2E4\uC5B4 \uB0B4\uB824\uCE5C\uB2E4"
+    branch: 1
+    amount: 1
+    effects:
+    - stat: 0
+      percent: 15
+    requires: evo_human_knife
+    requiresUnlock: 0
+    comingLater: 0
+  - id: evo_human_firstaid
+    displayName: "\uC751\uAE09 \uCC98\uCE58"
+    description: "\uC2F8\uC6C0\uC774 \uB05D\uB098\uBA74 \uC0C1\uCC98\uB97C \uB3D9\uC5EC\uB9E8\uB2E4"
+    branch: 1
+    amount: 1
+    effects:
+    - stat: 2
+      percent: 5
+    requires: 
+    requiresUnlock: 0
+    comingLater: 0

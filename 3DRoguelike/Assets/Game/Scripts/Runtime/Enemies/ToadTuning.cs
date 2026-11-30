@@ -11,6 +11,7 @@ namespace Game
             displayName = "두꺼비 Mutant";
             evolvedDisplayName = "두꺼비 E 개체";
             maxHealth = 24;
+            experience = 3; evolvedExperience = 5; // BALANCE 18
             moveSpeed = 2.2f;
             strikeLeanAngle = 10f;
         }

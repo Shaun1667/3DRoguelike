@@ -176,9 +176,12 @@ namespace Game
         /// 테마 장식을 정해 둔 자리에 세운다(충돌 상자 그대로 — NavMesh를 굽기 전에 불러야 적이 돌아간다).
         /// 이름 Dressing_{방}_{순번}_{프리팹}. 세운 수를 돌려준다.
         /// </summary>
-        public static int BuildDressing(FloorDressing dressing, FloorTheme theme, Transform parent)
+        public static int BuildDressing(FloorDressing dressing, FloorTheme theme, Transform parent) => BuildDressing(dressing, theme, parent, "Dressing");
+
+        /// <summary>같은 일을 묶음 이름만 달리(바닥 장식 = "GroundCover", 충돌이 없어 NavMesh를 굽은 뒤에 세운다).</summary>
+        public static int BuildDressing(FloorDressing dressing, FloorTheme theme, Transform parent, string groupName)
         {
-            var root = new GameObject("Dressing").transform;
+            var root = new GameObject(groupName).transform;
             root.SetParent(parent, false);
             int count = 0;
             for (int roomId = 0; roomId < dressing.RoomCount; roomId++)

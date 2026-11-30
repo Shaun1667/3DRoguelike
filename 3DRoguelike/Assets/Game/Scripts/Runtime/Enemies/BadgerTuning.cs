@@ -11,6 +11,7 @@ namespace Game
             displayName = "오소리 Mutant";
             evolvedDisplayName = "오소리 E 개체";
             maxHealth = 30;
+            experience = 2; evolvedExperience = 4; // BALANCE 18
             moveSpeed = 3f;
         }
 

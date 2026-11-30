@@ -555,6 +555,13 @@ namespace Game.EditorTools
         // ---------- Mutant(네 발, Generic 리그) ----------
 
         private const string MutantClipFolder = ClipFolder + "/Mutant";
+        /// <summary>① 동물(3-12): 모델 · 동작 · 텍스처가 한 폴더(Animal/{종}_Animal.fbx · {종}_Animal@{상태}.fbx · {종}_Animal_tex/). 동작은 Mutant와 같은 방식(Generic).</summary>
+        internal const string AnimalFolder = "Assets/Game/Art/Enemies/Animal";
+        /// <summary>네 발 컨트롤러를 만드는 동안 동작 파일을 찾는 폴더(② Mutant / ① Animal).</summary>
+        private static string quadClipFolder = MutantClipFolder;
+        /// <summary>① 동물: 동작이 게임 이동 빠르기보다 느린 종이 많아(작은 동물) 재생 빠르기를 더 올린다. 그 위는 발이 조금 미끄러진다.</summary>
+        private const float MaxAnimalRunRate = 3f;
+        private const float MaxAnimalChargeRate = 3f;
         private const string MutantIdle = "Idle";
         private const string MutantWalk = "Walk";
         private const string MutantRun = "Run";
@@ -569,52 +576,47 @@ namespace Game.EditorTools
         /// 종마다 Mutant 상태 표: 상태(= 클립 이름) · 길이(수치 에셋의 시간, 0이면 원래 빠르기) · 맞히는 프레임(0이면 끝 프레임).
         /// 예고 클립은 그 프레임이 닿는 · 뱉는 순간 — 길이는 처음부터 그 프레임까지를 맞추고, 남은 프레임은 같은 빠르기로 이어 튼다(빈틈 동작이 따로 없는 너구리).
         /// </summary>
+        /// 행동은 수치 에셋의 종류로 고른다(3-12: 늑대 = BadgerTuning · 삵 · 담비 = HareTuning … 새 종은 기존 행동을 나눠 씀).
         private static List<(string state, float seconds, int hitFrame)> MutantStatesFor(EnemySpecies species, EnemyTuning tuning)
         {
             var list = new List<(string state, float seconds, int hitFrame)>();
-            switch (species)
+            switch (tuning)
             {
-                case EnemySpecies.Badger:
+                case BadgerTuning t:
                 {
-                    var t = (BadgerTuning)tuning;
                     list.Add((EnemyAnim.AttackState, t.windupTime, 0));
                     list.Add((EnemyAnim.AttackRecoverState, t.recoverTime, 0));
                     break;
                 }
-                case EnemySpecies.Boar:
+                case BoarTuning t:
                 {
-                    var t = (BoarTuning)tuning;
                     list.Add((EnemyAnim.ChargeWindupState, t.windupTime, 0));
                     list.Add((EnemyAnim.ChargeState, 0f, 0)); // 재생 빠르기는 돌진 빠르기에 맞춘다
                     list.Add((EnemyAnim.StunState, 0f, 0));
                     break;
                 }
-                case EnemySpecies.Hare:
+                case HareTuning t:
                 {
-                    var t = (HareTuning)tuning;
                     list.Add((EnemyAnim.CrouchState, t.crouchTime, 0));
                     list.Add((EnemyAnim.LeapState, t.leapTime, 0));
                     list.Add((EnemyAnim.LandState, t.recoverTime, 0));
                     break;
                 }
-                case EnemySpecies.Toad:
+                case ToadTuning t:
                 {
-                    var t = (ToadTuning)tuning;
                     list.Add((EnemyAnim.SpitWindupState, t.windupTime, 0));
                     list.Add((EnemyAnim.SpitState, t.recoverTime, 0));
                     break;
                 }
-                case EnemySpecies.RaccoonDog:
+                case RaccoonDogTuning t:
                 {
                     // Attack 24프레임 한 벌: 0~7 몸을 일으킴 → 8~11 앞으로 덮치며 무는 순간(11) → 12~24 제자리(빈틈 동안 이어 튼다)
-                    var t = (RaccoonDogTuning)tuning;
                     list.Add((EnemyAnim.AttackState, t.windupTime, 11));
                     break;
                 }
-                case EnemySpecies.Fox:
+                case FoxTuning t:
                 {
                     // Attack 30프레임: 0~11 웅크림 → 11~15 달려들어 무는 순간(15, 턱을 닫음) / AttackRecover: 뒤로 뛰어 물러나기
-                    var t = (FoxTuning)tuning;
                     list.Add((EnemyAnim.AttackState, t.windupTime + t.lungeTime, 15));
                     list.Add((EnemyAnim.AttackRecoverState, t.retreatTime, 0));
                     break;
@@ -630,10 +632,18 @@ namespace Game.EditorTools
         /// </summary>
         private static void ImportMutantClips()
         {
-            if (!AssetDatabase.IsValidFolder(MutantClipFolder)) return;
-            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MutantClipFolder }))
+            ImportQuadClips(MutantClipFolder, lean: false);
+            ImportQuadClips(AnimalFolder, lean: true);
+        }
+
+        /// <param name="lean">동작 파일 안의 메시는 쓰지 않는다 — FBX 메시를 빼고 가져오는 설정은 없어서, 노멀 · 탄젠트 · 블렌드 셰이프를 빼고 메시를 압축해 용량만 줄인다(① 동물)</param>
+        private static void ImportQuadClips(string folder, bool lean)
+        {
+            if (!AssetDatabase.IsValidFolder(folder)) return;
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { folder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetDirectoryName(path).Replace('\\', '/') != folder) continue; // 아래 폴더는 따로
                 string fileName = System.IO.Path.GetFileNameWithoutExtension(path);
                 int at = fileName.LastIndexOf('@');
                 if (at < 0 || !(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
@@ -644,6 +654,17 @@ namespace Game.EditorTools
                 bool changed = importer.animationType != ModelImporterAnimationType.Generic || importer.avatarSetup != ModelImporterAvatarSetup.NoAvatar
                     || !importer.importAnimation || importer.importCameras || importer.importLights || !string.IsNullOrEmpty(importer.motionNodeName)
                     || importer.materialImportMode != ModelImporterMaterialImportMode.None || importer.addCollider;
+                bool slim = lean && (importer.importNormals != ModelImporterNormals.None || importer.importTangents != ModelImporterTangents.None
+                    || importer.importBlendShapes || importer.meshCompression != ModelImporterMeshCompression.High || importer.isReadable);
+                if (slim)
+                {
+                    importer.importNormals = ModelImporterNormals.None;
+                    importer.importTangents = ModelImporterTangents.None;
+                    importer.importBlendShapes = false;
+                    importer.meshCompression = ModelImporterMeshCompression.High;
+                    importer.isReadable = false;
+                    changed = true;
+                }
                 if (changed)
                 {
                     importer.animationType = ModelImporterAnimationType.Generic;
@@ -678,7 +699,7 @@ namespace Game.EditorTools
             }
         }
 
-        private static AnimationClip MutantClip(string file, string clip) => LoadClip($"{MutantClipFolder}/{file}@{clip}.fbx", clip);
+        private static AnimationClip MutantClip(string file, string clip) => LoadClip($"{quadClipFolder}/{file}@{clip}.fbx", clip);
 
         /// <summary>
         /// Body 아래에 네 발 리깅 모델({file}_Rigged.fbx)을 <c>Model</c>(크기 · 회전 · 위치 보정) → 모델 인스턴스(Animator)로 넣는다.
@@ -686,7 +707,27 @@ namespace Game.EditorTools
         /// </summary>
         /// <param name="modelPath">리깅 모델 자리. null이면 Models/Rigged/{file}_Rigged.fbx</param>
         /// <param name="footSpeed">발이 안 미끄러지는 걷기(x) · 달리기(y) 빠르기(m/s, 모델 길이 1 기준 — 모델 배율을 곱한다). 0이면 클립을 샘플해 잔다</param>
-        internal static bool TryBuildMutant(EnemySpecies species, string file, string modelPath, Vector2 footSpeed, float length, float yaw, Vector3 offset, Material material, EnemyTuning tuning, Transform body, out Rig rig)
+        internal static bool TryBuildMutant(EnemySpecies species, string file, string modelPath, Vector3 footSpeed, float length, float yaw, Vector3 offset, Material material, EnemyTuning tuning, Transform body, out Rig rig)
+        {
+            quadClipFolder = MutantClipFolder;
+            return TryBuildQuad(species, EnemyGrade.Mutant, file, modelPath, footSpeed, length, yaw, offset, material, tuning, body, out rig);
+        }
+
+        /// <summary>① 동물(3-12): Animal/{file}.fbx + Animal/{file}@{상태}.fbx, 컨트롤러 Controllers/{종}_Animal.controller(②와 같은 구조 — 같은 행동의 상태 표).</summary>
+        internal static bool TryBuildAnimal(EnemySpecies species, string file, Vector3 footSpeed, float length, float yaw, Vector3 offset, Material material, EnemyTuning tuning, Transform body, out Rig rig)
+        {
+            quadClipFolder = AnimalFolder;
+            try
+            {
+                return TryBuildQuad(species, EnemyGrade.Animal, file, $"{AnimalFolder}/{file}.fbx", footSpeed, length, yaw, offset, material, tuning, body, out rig);
+            }
+            finally
+            {
+                quadClipFolder = MutantClipFolder;
+            }
+        }
+
+        private static bool TryBuildQuad(EnemySpecies species, EnemyGrade grade, string file, string modelPath, Vector3 footSpeed, float length, float yaw, Vector3 offset, Material material, EnemyTuning tuning, Transform body, out Rig rig)
         {
             rig = default;
             string path = string.IsNullOrEmpty(modelPath) ? $"{RiggedFolder}/{file}_Rigged.fbx" : modelPath;
@@ -696,7 +737,7 @@ namespace Game.EditorTools
             if (model == null) return false;
             if (MutantClip(file, MutantIdle) == null)
             {
-                Debug.LogWarning($"[EnemyAnimationSetup] {file}: 대기 동작이 없어 정적 모델을 씁니다: {MutantClipFolder}/{file}@{MutantIdle}.fbx");
+                Debug.LogWarning($"[EnemyAnimationSetup] {file}: 대기 동작이 없어 정적 모델을 씁니다: {quadClipFolder}/{file}@{MutantIdle}.fbx");
                 return false;
             }
 
@@ -746,7 +787,7 @@ namespace Game.EditorTools
             {
                 if (asset is Avatar avatar && avatar.isValid) animator.avatar = avatar;
             }
-            animator.runtimeAnimatorController = BuildMutantController(species, file, tuning, model, scale, footSpeed);
+            animator.runtimeAnimatorController = BuildMutantController(species, grade, file, tuning, model, scale, footSpeed);
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             animator.updateMode = AnimatorUpdateMode.Normal;
@@ -866,10 +907,13 @@ namespace Game.EditorTools
         /// Mutant 종 컨트롤러를 같은 에셋에 다시 만든다(E 개체와 같은 구조). Base: Locomotion(대기 ↔ 걷기 ↔ 달리기, Speed m/s) + 종 상태들 + Death. Hit 레이어: 더하기.
         /// 걷기 문턱 = 걷기 클립의 땅 빠르기 × 모델 배율, 달리기는 이동 빠르기에 맞춰 재생 빠르기를 바꾼다(발 미끄러짐 줄이기).
         /// </summary>
-        private static RuntimeAnimatorController BuildMutantController(EnemySpecies species, string file, EnemyTuning tuning, GameObject model, float scale, Vector2 footSpeed)
+        private static RuntimeAnimatorController BuildMutantController(EnemySpecies species, EnemyGrade grade, string file, EnemyTuning tuning, GameObject model, float scale, Vector3 footSpeed)
         {
             if (!AssetDatabase.IsValidFolder(ControllerFolder)) AssetDatabase.CreateFolder(ClipFolder, "Controllers");
-            string path = $"{ControllerFolder}/{species}_Mutant.controller";
+            bool animal = grade == EnemyGrade.Animal;
+            float maxRunRate = animal ? MaxAnimalRunRate : MaxMutantRunRate;
+            float maxChargeRate = animal ? MaxAnimalChargeRate : MaxChargeRate;
+            string path = $"{ControllerFolder}/{species}_{(animal ? "Animal" : "Mutant")}.controller";
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
             if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
             controller.layers = new AnimatorControllerLayer[0];
@@ -889,8 +933,9 @@ namespace Game.EditorTools
             float walkSpeed = (footSpeed.x > 0f ? footSpeed.x : GroundSpeed(model, walk)) * scale;
             float runNatural = (footSpeed.y > 0f ? footSpeed.y : GroundSpeed(model, run)) * scale;
             // 발을 디딘 채 뛰는(발이 뒤로 밀리지 않는) 깡충 동작은 땅 빠르기가 거의 0으로 나온다 → 못 잰 것으로 보고 원래 빠르기로 튼다
-            bool measured = runNatural > tuning.moveSpeed * 0.25f;
-            float runRate = measured ? Mathf.Clamp(tuning.moveSpeed / runNatural, MinMutantRunRate, MaxMutantRunRate) : 1f;
+            // 발 빠르기를 알려 준 모델(① 동물: Blender에서 잰 값)은 느려도 잰 것으로 본다
+            bool measured = (animal && footSpeed.y > 0f && runNatural > 0.01f) || runNatural > tuning.moveSpeed * 0.25f;
+            float runRate = measured ? Mathf.Clamp(tuning.moveSpeed / runNatural, MinMutantRunRate, maxRunRate) : 1f;
             float runSpeed = measured ? runNatural * runRate : tuning.moveSpeed;
             AnimatorState locomotion = controller.CreateBlendTreeInController(EnemyAnim.LocomotionState, out BlendTree tree, 0);
             tree.blendType = BlendTreeType.Simple1D;
@@ -918,8 +963,8 @@ namespace Game.EditorTools
                 if (clip != null && seconds > 0.01f) speed = (hitFrame > 0 ? Mathf.Min(clip.length, hitFrame / clip.frameRate) : clip.length) / seconds;
                 else if (name == EnemyAnim.ChargeState && tuning is BoarTuning boar)
                 {
-                    float natural = GroundSpeed(model, clip) * scale;
-                    if (natural > 0.01f) speed = Mathf.Clamp(boar.chargeSpeed / natural, MinMutantRunRate, MaxChargeRate);
+                    float natural = (footSpeed.z > 0f ? footSpeed.z : GroundSpeed(model, clip)) * scale;
+                    if (natural > 0.01f) speed = Mathf.Clamp(boar.chargeSpeed / natural, MinMutantRunRate, maxChargeRate);
                     report.Append($" (돌진 클립 땅 빠르기 {natural:0.00} m/s)");
                 }
                 state.speed = speed;
@@ -945,7 +990,7 @@ namespace Game.EditorTools
             Link(hit, none, 0.12f);
 
             EditorUtility.SetDirty(controller);
-            Debug.Log($"[EnemyAnimationSetup] {species}_Mutant: 모델 배율 ×{scale:0.00} · 걷기 {walkSpeed:0.00} m/s{(usesWalk ? "" : "(블렌드에 안 넣음)")} · 달리기 클립 {runNatural:0.00} m/s → 재생 ×{runRate:0.00} = {runSpeed:0.00} m/s(이동 {tuning.moveSpeed:0.0} m/s){report}");
+            Debug.Log($"[EnemyAnimationSetup] {species}_{(animal ? "Animal" : "Mutant")}: 모델 배율 ×{scale:0.00} · 걷기 {walkSpeed:0.00} m/s{(usesWalk ? "" : "(블렌드에 안 넣음)")} · 달리기 클립 {runNatural:0.00} m/s → 재생 ×{runRate:0.00} = {runSpeed:0.00} m/s(이동 {tuning.moveSpeed:0.0} m/s){report}");
             return controller;
         }
 

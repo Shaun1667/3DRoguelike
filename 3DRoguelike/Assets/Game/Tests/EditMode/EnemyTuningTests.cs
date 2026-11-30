@@ -177,6 +177,95 @@ namespace Game.Tests
             Assert.That(animator.avatar != null && animator.avatar.isHuman, Is.EqualTo(evolved), "E 개체만 Humanoid");
         }
 
+        /// <summary>① 동물(3-12, BALANCE 9번): 기존 6종은 체력 ×0.6 · 피해 ×0.7, 새 7종은 종마다 수치 에셋(행동 = 기존 종의 수치 클래스).</summary>
+        [TestCase("BadgerTuning", "오소리", 30, 18, 10, 7, 3f, 2)]
+        [TestCase("BoarTuning", "멧돼지", 70, 42, 20, 14, 2.6f, 3)]
+        [TestCase("HareTuning", "멧토끼", 12, 7, 6, 4, 4.2f, 1)]
+        [TestCase("ToadTuning", "두꺼비", 24, 14, 8, 6, 2.2f, 2)]
+        [TestCase("RaccoonDogTuning", "너구리", 14, 8, 5, 4, 3f, 1)]
+        [TestCase("FoxTuning", "여우", 22, 13, 9, 6, 4.4f, 2)]
+        [TestCase("WolfTuning", "늑대", 26, 16, 10, 7, 4f, 2)]
+        [TestCase("LeopardCatTuning", "삵", 10, 6, 7, 5, 4.8f, 1)]
+        [TestCase("MartenTuning", "담비", 8, 5, 5, 4, 5.2f, 1)]
+        [TestCase("GoralTuning", "산양", 60, 36, 18, 13, 2.8f, 3)]
+        [TestCase("TigerTuning", "호랑이", 150, 90, 30, 21, 3.6f, 8)]
+        [TestCase("BearTuning", "반달가슴곰", 170, 102, 28, 20, 2.8f, 8)]
+        [TestCase("OtterTuning", "수달", 20, 12, 7, 5, 3f, 2)]
+        public void AnimalGrade_MatchesBalance(string asset, string name, int mutantHealth, int animalHealth, int mutantDamage, int animalDamage, float speed, int animalXp)
+        {
+            EnemyTuning t = Load<EnemyTuning>(asset);
+            Assert.That(t.NameFor(EnemyGrade.Animal), Is.EqualTo(name));
+            Assert.That(t.HealthFor(EnemyGrade.Mutant), Is.EqualTo(mutantHealth));
+            Assert.That(t.HealthFor(EnemyGrade.Animal), Is.EqualTo(animalHealth));
+            Assert.That(t.DamageFor(EnemyGrade.Mutant, mutantDamage), Is.EqualTo(mutantDamage));
+            Assert.That(t.DamageFor(EnemyGrade.Evolved, mutantDamage), Is.EqualTo(mutantDamage), "E 개체는 피해 그대로(공격 하나 더)");
+            Assert.That(t.DamageFor(EnemyGrade.Animal, mutantDamage), Is.EqualTo(animalDamage));
+            Assert.That(t.moveSpeed, Is.EqualTo(speed));
+            Assert.That(t.ExperienceFor(EnemyGrade.Animal), Is.EqualTo(animalXp));
+            Assert.That(t.ExperienceFor(EnemyGrade.Animal), Is.LessThanOrEqualTo(t.ExperienceFor(EnemyGrade.Mutant)), "① ≤ ②");
+            Assert.That((t.animalHealthMultiplier, t.animalDamageMultiplier), Is.EqualTo((0.6f, 0.7f)));
+            Assert.That(t.HealthFor(EnemyGrade.Evolved), Is.GreaterThan(t.HealthFor(EnemyGrade.Mutant)));
+        }
+
+        /// <summary>강한 종 · 약한 종(사용자 지시 2026-11-30): 호랑이 · 곰이 가장 강하고, 삵 · 담비는 약하고 빠르다.</summary>
+        [Test]
+        public void AnimalTunings_TigerBearStrong_LeopardCatMartenWeakAndFast()
+        {
+            string[] all = { "BadgerTuning", "BoarTuning", "HareTuning", "ToadTuning", "RaccoonDogTuning", "FoxTuning", "WolfTuning", "LeopardCatTuning", "MartenTuning", "GoralTuning", "TigerTuning", "BearTuning", "OtterTuning" };
+            var tunings = all.ToDictionary(n => n, n => Load<EnemyTuning>(n));
+            foreach (string strong in new[] { "TigerTuning", "BearTuning" })
+                foreach (string other in all.Where(n => n != "TigerTuning" && n != "BearTuning"))
+                    Assert.That(tunings[strong].maxHealth, Is.GreaterThan(tunings[other].maxHealth), $"{strong} > {other}");
+            foreach (string weak in new[] { "LeopardCatTuning", "MartenTuning" })
+            {
+                Assert.That(tunings[weak].maxHealth, Is.LessThan(tunings["HareTuning"].maxHealth), weak);
+                Assert.That(tunings[weak].moveSpeed, Is.GreaterThan(tunings["HareTuning"].moveSpeed), weak);
+            }
+            Assert.That(Load<BadgerTuning>("WolfTuning"), Is.InstanceOf<BadgerTuning>());
+            Assert.That(Load<HareTuning>("MartenTuning"), Is.InstanceOf<HareTuning>());
+            Assert.That(Load<BoarTuning>("TigerTuning"), Is.InstanceOf<BoarTuning>());
+            Assert.That(Load<ToadTuning>("OtterTuning"), Is.InstanceOf<ToadTuning>());
+        }
+
+        /// <summary>① 동물 프리팹 13개: Animal 폴더의 Generic 리그 + {종}_Animal 컨트롤러, 코드가 넘기는 상태가 있다. 곰 ①은 숲 보스(4.5 m)보다 훨씬 작다.</summary>
+        [TestCase("Badger", new[] { "Locomotion", "Attack", "AttackRecover", "Death" })]
+        [TestCase("Wolf", new[] { "Locomotion", "Attack", "AttackRecover", "Death" })]
+        [TestCase("Fox", new[] { "Locomotion", "Attack", "AttackRecover", "Death" })]
+        [TestCase("RaccoonDog", new[] { "Locomotion", "Attack", "Death" })]
+        [TestCase("Hare", new[] { "Locomotion", "Crouch", "Leap", "Land", "Death" })]
+        [TestCase("LeopardCat", new[] { "Locomotion", "Crouch", "Leap", "Land", "Death" })]
+        [TestCase("Marten", new[] { "Locomotion", "Crouch", "Leap", "Land", "Death" })]
+        [TestCase("Boar", new[] { "Locomotion", "ChargeWindup", "Charge", "Stun", "Death" })]
+        [TestCase("Goral", new[] { "Locomotion", "ChargeWindup", "Charge", "Stun", "Death" })]
+        [TestCase("Tiger", new[] { "Locomotion", "ChargeWindup", "Charge", "Stun", "Death" })]
+        [TestCase("Bear", new[] { "Locomotion", "ChargeWindup", "Charge", "Stun", "Death" })]
+        [TestCase("Toad", new[] { "Locomotion", "SpitWindup", "Spit", "Death" })]
+        [TestCase("Otter", new[] { "Locomotion", "SpitWindup", "Spit", "Death" })]
+        public void AnimalPrefabs_HaveRigControllerAndStates(string species, string[] states)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>($"Assets/Game/Prefabs/Enemies/{species}_Animal.prefab");
+            Assert.That(prefab, Is.Not.Null, species);
+            var animator = prefab.GetComponentInChildren<UnityEngine.Animator>(true);
+            Assert.That(animator, Is.Not.Null, "리깅 모델(없으면 임시 도형)");
+            var controller = animator.runtimeAnimatorController as UnityEditor.Animations.AnimatorController;
+            Assert.That(controller, Is.Not.Null);
+            Assert.That(AssetDatabase.GetAssetPath(controller), Is.EqualTo($"Assets/Game/Art/Enemies/Animation/Controllers/{species}_Animal.controller"));
+            var names = controller.layers[0].stateMachine.states.Select(s => s.state.name).ToList();
+            Assert.That(names, Is.SupersetOf(states));
+            Assert.That(controller.layers.Select(l => l.name), Has.Member("Hit"));
+            Assert.That(animator.avatar == null || !animator.avatar.isHuman, "네 발 Generic");
+            Assert.That(AssetDatabase.GetAssetPath(PrefabUtilitySource(animator.gameObject)), Does.StartWith("Assets/Game/Art/Enemies/Animal/"));
+            var skinned = prefab.GetComponentInChildren<UnityEngine.SkinnedMeshRenderer>(true);
+            Assert.That(skinned.sharedMaterial.name, Is.EqualTo($"{species}_Animal"));
+            if (species == "Bear")
+            {
+                var capsule = prefab.GetComponent<UnityEngine.CapsuleCollider>();
+                Assert.That(capsule.height, Is.LessThan(2.5f), "숲 보스 곰(4.5 m)과 헷갈리지 않게 작게");
+            }
+        }
+
+        static UnityEngine.Object PrefabUtilitySource(UnityEngine.GameObject instance) => PrefabUtility.GetCorrespondingObjectFromOriginalSource(instance);
+
         /// <summary>BALANCE.md 14번. EnemyMixTests.BalanceMix와도 같아야 한다.</summary>
         [Test]
         public void EnemyRoster_MatchesBalance_AndHasAllPrefabs()
@@ -192,6 +281,13 @@ namespace Game.Tests
                 (EnemySpecies.Toad, 1, 1, 1, 0f),
                 (EnemySpecies.RaccoonDog, 2, 3, 5, 1.5f),
                 (EnemySpecies.Fox, 1, 1, 1, 0f),
+                (EnemySpecies.Wolf, 2, 2, 3, 1.6f),
+                (EnemySpecies.LeopardCat, 1, 1, 1, 0f),
+                (EnemySpecies.Marten, 1, 1, 2, 1.2f),
+                (EnemySpecies.Goral, 2, 1, 1, 0f),
+                (EnemySpecies.Tiger, 3, 1, 1, 0f),
+                (EnemySpecies.Bear, 3, 1, 1, 0f),
+                (EnemySpecies.Otter, 1, 1, 1, 0f),
             };
             Assert.That(roster.species.Length, Is.EqualTo(expected.Length));
             for (int i = 0; i < expected.Length; i++)
@@ -206,11 +302,27 @@ namespace Game.Tests
                 Assert.That(entry.evolvedPrefab, Is.Not.Null, $"{entry.species} E 프리팹");
                 Assert.That(entry.mutantPrefab.GetComponent<Enemy>().Grade, Is.EqualTo(EnemyGrade.Mutant));
                 Assert.That(entry.evolvedPrefab.GetComponent<Enemy>().Grade, Is.EqualTo(EnemyGrade.Evolved));
+                Assert.That(entry.animalPrefab, Is.Not.Null, $"{entry.species} ① 동물 프리팹");
+                Assert.That(entry.animalPrefab.GetComponent<Enemy>().Grade, Is.EqualTo(EnemyGrade.Animal));
+                Assert.That(entry.animalPrefab.name, Is.EqualTo($"{entry.species}_Animal"));
+            }
+            // 새 종의 ② · ③는 같은 행동 기존 종으로 대신(3-12)
+            foreach ((EnemySpecies species, EnemySpecies standIn) in new[]
+            {
+                (EnemySpecies.Wolf, EnemySpecies.Badger), (EnemySpecies.LeopardCat, EnemySpecies.Hare), (EnemySpecies.Marten, EnemySpecies.Hare),
+                (EnemySpecies.Goral, EnemySpecies.Boar), (EnemySpecies.Tiger, EnemySpecies.Boar), (EnemySpecies.Bear, EnemySpecies.Boar), (EnemySpecies.Otter, EnemySpecies.Toad),
+            })
+            {
+                roster.TryGetEntry(species, out EnemyRoster.SpeciesEntry entry);
+                roster.TryGetEntry(standIn, out EnemyRoster.SpeciesEntry stand);
+                Assert.That(entry.mutantPrefab, Is.SameAs(stand.mutantPrefab), $"{species} ② = {standIn} ②");
+                Assert.That(entry.evolvedPrefab, Is.SameAs(stand.evolvedPrefab), $"{species} ③ = {standIn} ③");
+                Assert.That(entry.animalPrefab.GetComponent<Enemy>().GetType(), Is.EqualTo(stand.mutantPrefab.GetComponent<Enemy>().GetType()), "행동 클래스가 같다");
             }
 
             (float evolved, (EnemySpecies, int)[] weights)[] stages =
             {
-                (0f, new[] { (EnemySpecies.Badger, 3), (EnemySpecies.Hare, 1), (EnemySpecies.Boar, 1), (EnemySpecies.Toad, 1) }),
+                (0.15f, EnemyMixTests.ForestRooms),
                 (0.25f, new[] { (EnemySpecies.RaccoonDog, 2), (EnemySpecies.Fox, 3), (EnemySpecies.Boar, 1), (EnemySpecies.Toad, 1) }),
                 (0.5f, new[] { (EnemySpecies.Badger, 2), (EnemySpecies.Hare, 1), (EnemySpecies.Boar, 2), (EnemySpecies.Toad, 2) }),
             };
@@ -220,11 +332,13 @@ namespace Game.Tests
                 Assert.That(roster.stages[i].evolvedChance, Is.EqualTo(stages[i].evolved));
                 Assert.That(roster.stages[i].weights.Select(w => (w.species, w.weight)), Is.EqualTo(stages[i].weights));
             }
-            // 던전 1 앞 방(시작 방에서 1) · 길 위 무리는 오소리 3 · 멧토끼 1(결정 2026-11-25, 길 위는 그대로), 단계 2 · 3은 따로 없음
-            var light = new[] { (EnemySpecies.Badger, 3), (EnemySpecies.Hare, 1) };
+            // 숲(3-12): ① 동물 주로 · ② Mutant 15%(길 위도), 앞 방(시작 방에서 1)은 돌진 4종 없음, 길 위는 방과 같은 비중. 단계 2 · 3은 ② 주로 · ③ 섞기 · 길 위 0(그대로)
+            Assert.That((roster.stages[0].mainGrade, roster.stages[0].mixGrade, roster.stages[0].roadMixChance), Is.EqualTo((EnemyGrade.Animal, EnemyGrade.Mutant, 0.15f)));
+            for (int i = 1; i < stages.Length; i++)
+                Assert.That((roster.stages[i].mainGrade, roster.stages[i].mixGrade, roster.stages[i].roadMixChance), Is.EqualTo((EnemyGrade.Mutant, EnemyGrade.Evolved, 0f)), $"단계 {i + 1}");
             Assert.That(roster.stages[0].nearRoomDistance, Is.EqualTo(1));
-            Assert.That(roster.stages[0].nearWeights.Select(w => (w.species, w.weight)), Is.EqualTo(light));
-            Assert.That(roster.stages[0].roadWeights.Select(w => (w.species, w.weight)), Is.EqualTo(light));
+            Assert.That(roster.stages[0].nearWeights.Select(w => (w.species, w.weight)), Is.EqualTo(EnemyMixTests.ForestNear));
+            Assert.That(roster.stages[0].roadWeights.Select(w => (w.species, w.weight)), Is.EqualTo(EnemyMixTests.ForestRooms));
             // 도시 던전 앞 길 위 무리는 도시 종만(2026-11-27)
             Assert.That(roster.stages[1].roadWeights.Select(w => (w.species, w.weight)), Is.EqualTo(new[] { (EnemySpecies.RaccoonDog, 1), (EnemySpecies.Fox, 1) }));
             for (int i = 1; i < stages.Length; i++)

@@ -13,7 +13,7 @@ namespace Game
     /// 지형 · 나무 · 입구 · 관문은 `WorldSetup`(메뉴 Tools/Game/Setup World)이 씬에 세워 둔다.
     /// </summary>
     [DefaultExecutionOrder(-100)] // 플레이어 자리 · 체력을 HUD · 카메라보다 먼저 맞춘다
-    public sealed class WorldRun : MonoBehaviour, IRunRestart, IRunSavePoint
+    public sealed class WorldRun : MonoBehaviour, IRunRestart, IRunSavePoint, ICombatPhase
     {
         [SerializeField] private WorldTuning tuning;
         [SerializeField] private PlayerVitals player;
@@ -57,6 +57,20 @@ namespace Game
         public WorldTuning Tuning => tuning;
         public EnemyRoster Roster => roster;
 
+        /// <summary>나온 길 위 무리에 살아 있는 적이 있으면 싸우는 중 — 레벨업 진화는 무리를 다 잡은 뒤에 뜬다.</summary>
+        public bool InCombat
+        {
+            get
+            {
+                if (alive == null) return false;
+                foreach (List<Health> site in alive) if (site.Count > 0) return true;
+                return false;
+            }
+        }
+
+        /// <summary>판 안 레벨 HUD · 레벨업 흐름(코드로 붙임).</summary>
+        public EvolutionHud Evolution { get; private set; }
+
         /// <summary>이 씬에서 새 판을 만들었는가(그러면 Start에서 이어 하기를 묻거나 바로 저장).</summary>
         private bool createdRun;
 
@@ -65,6 +79,7 @@ namespace Game
             Time.timeScale = 1f;
             playerTransform = player.transform;
             MetaRun.Use(tuning.metaTree); // 판 밖 성장(3-7): 새 판을 만들 때 산 노드를 건다
+            RunEvolution.Use(tuning.evolution); // 판 안 레벨 · 진화(이어 하기가 진화 id를 찾으려면 먼저)
             Session = CurrentRun.EnsureSession(tuning.dungeons.Length, tuning.LastDungeonOpensRegion, ChooseSeed, out createdRun);
             mix = roster.ToMix();
             route = tuning.ToRoute();
@@ -100,9 +115,16 @@ namespace Game
         {
             // PlayerVitals.Awake가 체력을 가득으로 만든 뒤, HUD.Start보다 먼저(실행 순서 -100)
             if (Session.PlayerHealth != RunSession.FullHealth) player.Health.SetCurrent(Session.PlayerHealth);
-            player.GetComponent<PlayerUpgrades>().Use(Session.Stats.Upgrades);
+            player.GetComponent<PlayerUpgrades>().Use(Session.Stats.Upgrades, () => Session != null ? Session.Stats.Human : 0, () => Session != null ? Session.Stats.Beast : 0); // Human = 총 단계, Beast = 평타 단계(3-11)
             if (Session.PlayerAmmo != RunSession.FullAmmo && player.Gun != null) player.Gun.SetAmmo(Session.PlayerAmmo); // 이어 할 때만(씬을 옮기면 가득)
             player.GetComponent<PlayerForm>().UpdateForm(Session.Stats.Beast, Session.Stats.Human);
+            Evolution = EvolutionHud.Attach(objective != null ? objective.font : null, () => Session?.Stats, this,
+                () => leaving || Prompt != null || resultScreen.IsShown || player.Health.IsDead,
+                node =>
+                {
+                    player.GetComponent<PlayerForm>().UpdateForm(Session.Stats.Beast, Session.Stats.Human);
+                    CurrentRun.Save(node != null ? "진화" : "진화 건너뜀");
+                });
             if (createdRun) OfferContinueOrSave();
         }
 
@@ -230,16 +252,19 @@ namespace Game
                 {
                     enemy.name = $"{enemy.name}_Road{site}_{i}";
                     Health health = enemy.Health;
-                    health.Died += () => OnRoadEnemyDied(site, health);
+                    int experience = enemy.Experience;
+                    string source = enemy.DisplayName;
+                    health.Died += () => OnRoadEnemyDied(site, health, experience, source);
                     alive[site].Add(health);
                 }
             }
             if (alive[site].Count == 0) Session.World.ClearEncounter(site);
         }
 
-        private void OnRoadEnemyDied(int site, Health enemy)
+        private void OnRoadEnemyDied(int site, Health enemy, int experience, string source)
         {
             Session.Stats.RecordKill();
+            RunEvolution.Gain(Session.Stats, experience, source); // 레벨이 올라도 고르기는 무리를 다 잡은 뒤(EvolutionHud)
             alive[site].Remove(enemy);
             if (alive[site].Count == 0 && Session.World.ClearEncounter(site)) CurrentRun.Save("길 위 무리 깸");
         }

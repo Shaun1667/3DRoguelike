@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37f79036205ee6d4b9eefadd73f00f5a, type: 3}
+  m_Name: BeastMelee
+  m_EditorClassIdentifier: Game.Runtime::Game.BeastMeleeTable
+  stages:
+  - stage: 1
+    displayName: "\uD3C9\uD0C0 \uAC00\uC18D"
+    beastRequired: 3
+    unlockMessage: "\uD3C9\uD0C0 \uAC00\uC18D"
+  - stage: 2
+    displayName: "\uBC94\uC704 \uAC15\uD654"
+    beastRequired: 6
+    unlockMessage: "\uD3C9\uD0C0 \uBC94\uC704 \uAC15\uD654"
+  - stage: 3
+    displayName: "\uB3CC\uC9C4 \uD560\uD034\uAE30"
+    beastRequired: 9
+    unlockMessage: "\uB3CC\uC9C4 \uD560\uD034\uAE30 \uC5F4\uB9BC \u2014 \uBA3C \uC801\uC5D0\uAC8C
+      \uD3C9\uD0C0"
+  - stage: 4
+    displayName: "\uACE0\uC18D\uD654"
+    beastRequired: 12
+    unlockMessage: "\uACE0\uC18D\uD654 \uC5F4\uB9BC \u2014 Q"
+  swift:
+    attackSpeed: 1.4
+  reach:
+    rangeMultiplier: 1.3
+    angleBonus: 40
+    effectScaleMultiplier: 1.35
+  dash:
+    triggerRange: 7
+    coneAngle: 70
+    maxDistance: 6
+    overshoot: 1.5
+    speed: 24
+    sweepRadius: 0.9
+    damageMultiplier: 1
+    recovery: 0.3
+  haste:
+    displayName: "\uACE0\uC18D\uD654"
+    duration: 5
+    worldScale: 0.35
+    cooldown: 20
+    fadeIn: 0.2
+    fadeOut: 0.6
+  hasteTint: {r: 0.55, g: 0.75, b: 1, a: 0.1}
+  hasteVignette: {r: 0.05, g: 0.1, b: 0.2, a: 0.55}
+  dashEffectScale: 1.3

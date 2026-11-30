@@ -29,7 +29,7 @@ namespace Game
         public event Action Rolled;
 
         public bool IsRolling => rolling;
-        public bool IsInvulnerable => Time.time < invulnerableEndTime;
+        public bool IsInvulnerable => PlayerTime.Now < invulnerableEndTime; // 플레이어 시계(고속화 중에도 원래 길이)
         /// <summary>강화(회피)를 반영한 구르기 속도. 시간은 그대로라 더 멀리 구른다.</summary>
         public Vector3 Velocity => rolling ? direction * tuning.rollSpeed * upgrades.Scale(Rules.UpgradeStat.RollSpeed) : Vector3.zero;
 
@@ -55,7 +55,7 @@ namespace Game
             if (rollAction.WasPressedThisFrame()) TryRoll(moveAction.ReadValue<Vector2>());
 
             if (!rolling) return;
-            if (Time.time >= endTime)
+            if (PlayerTime.Now >= endTime)
             {
                 rolling = false;
                 visual.localRotation = Quaternion.identity;
@@ -70,15 +70,16 @@ namespace Game
         /// <param name="input">이동 입력 (x 오른쪽, y 앞). 없으면 정면으로 구른다.</param>
         public bool TryRoll(Vector2 input)
         {
-            if (rolling || melee.IsAttacking || Time.time < nextRollTime) return false;
+            if (rolling || melee.IsAttacking || PlayerTime.Now < nextRollTime) return false;
 
             Vector3 wanted = transform.right * input.x + transform.forward * input.y;
             direction = wanted.sqrMagnitude > 0.01f ? wanted.normalized : transform.forward;
             rolling = true;
-            endTime = Time.time + tuning.rollDuration;
-            invulnerableEndTime = Time.time + tuning.rollDuration * tuning.rollInvulnerableRatio;
+            float now = PlayerTime.Now;
+            endTime = now + tuning.rollDuration;
+            invulnerableEndTime = now + tuning.rollDuration * tuning.rollInvulnerableRatio;
             // 재사용 대기는 구르는 시간보다 짧아지지 않는다(구르는 중에는 어차피 못 구름)
-            nextRollTime = Time.time + Mathf.Max(tuning.rollDuration, tuning.rollCooldown / upgrades.Scale(Rules.UpgradeStat.RollRecovery));
+            nextRollTime = now + Mathf.Max(tuning.rollDuration, tuning.rollCooldown / upgrades.Scale(Rules.UpgradeStat.RollRecovery));
             animator.SetTrigger(RollId);
             Rolled?.Invoke();
             return true;

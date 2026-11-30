@@ -22,6 +22,8 @@ namespace Game
 
         [Header("기본")]
         [Min(1)] public int maxHealth = 300;
+        [Tooltip("쓰러뜨리면 얻는 경험치(판 안 레벨, BALANCE 18번)")]
+        [Min(0)] public int experience = 40;
         [Min(0f)] public float hitFlashTime = 0.08f;
         [Tooltip("등장 연출이 없을 때: 방에 들어선 뒤 이름이 떠 있는 시간(초)")]
         [Min(0f)] public float introTime = 2f;

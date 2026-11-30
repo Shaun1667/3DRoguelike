@@ -66,5 +66,15 @@ namespace Game.Rules
         /// <summary>성향(검사용 — 보상을 다시 반영한 값과 같아야 한다).</summary>
         public int beast, human;
         public int battleRooms, statsDungeonsCleared, roomsCleared, kills;
+
+        // --- 판 안 레벨 · 진화 (형식 3부터 — 형식 1 · 2 파일은 레벨 1 · 경험치 0 · 진화 없음으로 읽는다) ---
+        /// <summary>판 처음부터 쌓인 경험치.</summary>
+        public int experience;
+        /// <summary>레벨(1부터). 곡선이 바뀌어도 저장한 레벨 그대로 잇는다.</summary>
+        public int level = 1;
+        /// <summary>고른 진화 노드 id(고른 순서). 성향 · 강화는 다시 반영해 얻는다.</summary>
+        public string[] evolutions = Array.Empty<string>();
+        /// <summary>고를 노드가 없어 건너뛴 레벨업 몫.</summary>
+        public int evolutionsSkipped;
     }
 }

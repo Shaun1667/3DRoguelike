@@ -14,9 +14,9 @@ namespace Game.Rules
         MoveSpeed,
         /// <summary>방을 깰 때 최대 체력의 이 비율만큼 회복(기본 0)</summary>
         HealOnRoomClear,
-        /// <summary>권총 피해</summary>
+        /// <summary>총 피해 — 권총 · 돌격소총 · 레이저포 · E 미사일 포 모두(3-10, 이름은 저장 때문에 그대로)</summary>
         PistolDamage,
-        /// <summary>권총 탄창 크기</summary>
+        /// <summary>탄창 크기 — 어느 총 단계에나(레이저포는 에너지 칸)</summary>
         PistolMagazine,
         /// <summary>조준 전환 속도</summary>
         AimTransition,
@@ -54,7 +54,7 @@ namespace Game.Rules
                 case UpgradeStat.MeleeDamage: return "근접 피해";
                 case UpgradeStat.MoveSpeed: return "이동 속도";
                 case UpgradeStat.HealOnRoomClear: return "방을 깰 때 체력 회복";
-                case UpgradeStat.PistolDamage: return "권총 피해";
+                case UpgradeStat.PistolDamage: return "총 피해";
                 case UpgradeStat.PistolMagazine: return "탄창";
                 case UpgradeStat.AimTransition: return "조준 전환";
                 case UpgradeStat.AimMoveSpeed: return "조준 중 이동";

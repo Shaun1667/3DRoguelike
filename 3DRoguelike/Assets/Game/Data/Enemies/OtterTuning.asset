@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2a582211fe63cb42aaea735ca2208c2, type: 3}
+  m_Name: OtterTuning
+  m_EditorClassIdentifier: Game.Runtime::Game.ToadTuning
+  displayName: "\uC218\uB2EC Mutant"
+  evolvedDisplayName: "\uC218\uB2EC E \uAC1C\uCCB4"
+  maxHealth: 20
+  evolvedHealthMultiplier: 1.8
+  moveSpeed: 3
+  turnSpeed: 540
+  repathInterval: 0.2
+  spawnTime: 1
+  extraAttackEvery: 2
+  experience: 3
+  evolvedExperience: 5
+  animalDisplayName: "\uC218\uB2EC"
+  animalHealthMultiplier: 0.6
+  animalDamageMultiplier: 0.7
+  animalExperience: 2
+  windupLeanAngle: 25
+  strikeLeanAngle: 10
+  hitFlashTime: 0.08
+  corpseTime: 1
+  evolvedCorpseTime: 2.2
+  keepMin: 6
+  keepMax: 12
+  retreatStep: 4
+  attackName: "\uBB3C \uBFDC\uAE30"
+  windupTime: 1
+  flightTime: 0.9
+  arcHeight: 3
+  splashRadius: 1.5
+  damage: 7
+  recoverTime: 1
+  attackInterval: 2.5
+  puddleName: "\uC9C4\uD759 \uC6C5\uB369\uC774"
+  puddleRadius: 2
+  puddleTime: 4
+  puddleDamagePerSecond: 4
+  puddleTickInterval: 1
+  fanName: "\uB3C5\uC561 \uBD80\uCC44\uAF34"
+  fanShots: 3
+  fanAngle: 25

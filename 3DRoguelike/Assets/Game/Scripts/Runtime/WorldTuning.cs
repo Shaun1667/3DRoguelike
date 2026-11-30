@@ -117,6 +117,57 @@ namespace Game
             public float yaw;
         }
 
+        /// <summary>길 거리 · 옆으로 정해 둔 자리의 소품(캠프 · 이정표 · 표지판). 각도는 길 앞 기준(0이면 정면(-Z)이 온 쪽을 본다).</summary>
+        [Serializable]
+        public struct RoadsideProp
+        {
+            public string id;
+            [Tooltip("길 거리(m)")]
+            [Min(0f)] public float routeDistance;
+            [Tooltip("길 가운데에서 옆(m, + 오른쪽)")]
+            public float side;
+            public float yaw;
+        }
+
+        /// <summary>길가 바닥에 넓게 까는 충돌 없는 장식(풀 · 꽃 · 고사리 · 낙엽). 넓이당 밀도로 자리 수를 정하고 길 · 비운 자리 · 소품 · 나무를 피한다.</summary>
+        [Serializable]
+        public struct GroundScatter
+        {
+            [Tooltip("한쪽 띠 1 m²당 놓아 보는 자리 수")]
+            [Min(0f)] public float perSquareMeter;
+            [Tooltip("크기 배율 최소 · 최대(모델이 작아 길가에서 보이게). 0이면 1")]
+            public Vector2 scale;
+            [Tooltip("길 가운데에서 옆으로 최소 · 최대(m)")]
+            public Vector2 side;
+            public Pick[] kinds;
+        }
+
+        /// <summary>
+        /// 골짜기 경계를 덮는 바위 한 띠(화면용 — NavMesh를 굽은 뒤 세움). 골짜기 가장자리(절벽 밑, 골짜기 반폭 선)를 따라 바위 폭 × step만큼씩 나아가며 놓고,
+        /// 정면(-Z)이 길을 본다. 띠를 앞(밑) → 위로 겹쳐 절벽을 바위산으로 덮는다.
+        /// </summary>
+        [Serializable]
+        public struct CliffBand
+        {
+            [Tooltip("이름(로그 · 확인용)")]
+            public string name;
+            [Tooltip("바위 앞면(길 쪽 끝)이 골짜기 가장자리에서 바깥으로 떨어진 거리 최소 · 최대(m, - = 골짜기 안으로 들어옴)")]
+            public Vector2 front;
+            [Tooltip("다음 바위까지 = 이 바위 폭(가장자리 방향) × 이 값 최소 · 최대(1보다 작으면 겹친다)")]
+            public Vector2 step;
+            [Tooltip("크기 배율 최소 · 최대")]
+            public Vector2 scale;
+            [Tooltip("앞면 쪽 가장 낮은 땅에서 묻는 깊이 최소 · 최대(m)")]
+            public Vector2 sink;
+            [Tooltip("절벽 밑(골짜기 가장자리 땅)에서 띄워 올리는 바닥 높이 최소 · 최대(m) — 아래 띠 뒤에 쌓아 절벽을 위까지 덮는다. 0이면 땅에 놓음")]
+            public Vector2 lift;
+            [Tooltip("길을 보는 방향에서 돌리는 각 최대(도)")]
+            [Range(0f, 180f)] public float yawJitter;
+            [Tooltip("앞뒤 · 좌우로 기울이는 각 최대(도)")]
+            [Range(0f, 20f)] public float tiltJitter;
+            public Pick[] kinds;
+        }
+
         /// <summary>
         /// 지역 한 줄. 길 거리 startDistance부터 이 지역이고, 거기서 blendDistance 동안 앞 지역과 섞여 바뀐다(분위기 · 지형 높이 · 나무).
         /// groundLayers가 비면 기본 골짜기 지형(숲: 절벽 · 흙길 · 오염 토양, 위 "골짜기 지형 · 바닥" 값). 있으면 평평한 길가 지형 타일을 따로 만든다:
@@ -184,6 +235,20 @@ namespace Game
             public PlacedProp[] gateProps;
             [Tooltip("지역 끝(마지막 지역이면 길 끝) 소품. 기준은 끝 자리 · 길 앞")]
             public PlacedProp[] endProps;
+            [Tooltip("길 거리 · 옆으로 정해 둔 소품(캠프 · 이정표 · 표지판)")]
+            public RoadsideProp[] landmarks;
+            [Tooltip("길가 바닥 장식(충돌 없음, NavMesh에 안 들어감)")]
+            public GroundScatter[] groundCover;
+            [Tooltip("이 지역의 적 무리 · 던전 입구 · 길 시작 자리에서 이 반경은 소품 · 바닥 장식을 비운다(m). 0이면 안 비움(도시는 입구 건물만 비움)")]
+            [Min(0f)] public float siteClearRadius;
+
+            [Header("골짜기 경계 바위산 (기본 골짜기 지형일 때, 화면용)")]
+            [Tooltip("바위 프리팹 폴더(Assets/...)")]
+            public string cliffFolder;
+            [Tooltip("띠마다 한 줄, 앞(밑) → 위 순서. 비면 바위 없음")]
+            public CliffBand[] cliffs;
+            [Tooltip("바위 발자국이 길 가운데에서 이 거리 안으로는 들어오지 않는다(m) — 관문 고개처럼 좁은 곳에서 길 · NavMesh를 좁히지 않게")]
+            [Min(0f)] public float cliffClearHalfWidth;
 
             public bool HasOwnGround => groundLayers != null && groundLayers.Length > 0;
         }
@@ -403,6 +468,10 @@ namespace Game
         [Header("판 밖 성장 (3-7)")]
         [Tooltip("성장 트리 · 영구 재화 표(Data/MetaTree). 비어 있으면 판 밖 진행 없이 지금 숫자 그대로. Setup World가 잇는다")]
         public MetaTreeTable metaTree;
+        [Header("판 안 레벨 · 진화")]
+        [Tooltip("레벨 곡선 · 진화 트리 표(Data/EvolutionTree). 비어 있으면 경험치 · 레벨 없이 진행. Setup World가 잇는다")]
+        public EvolutionTable evolution;
+
 
         [Header("길 위 적 무리 (지역마다 관문 고개 밖 · 던전 입구 앞뒤 20 m 밖)")]
         public EncounterSite[] encounters =

@@ -194,11 +194,11 @@ namespace Game
             RunSaveStore.ReadResult read = store.TryRead(out RunSaveData data, out string error);
             if (read == RunSaveStore.ReadResult.None) return false;
             if (read == RunSaveStore.ReadResult.Ok && rewardTable != null
-                && RunSaveRules.TryRestore(data, rewardTable, dungeonCount, lastDungeonOpensNextRegion, out saved, out elapsedSeconds, out error, MetaRun.Tree))
+                && RunSaveRules.TryRestore(data, rewardTable, dungeonCount, lastDungeonOpensNextRegion, out saved, out elapsedSeconds, out error, MetaRun.Tree, RunEvolution.Tree))
             {
                 summary = $"시드 {data.seed} · 깬 던전 {data.dungeonsCleared}/{data.dungeonCount}" +
                           (data.currentDungeon >= 0 ? $" · 던전 {data.currentDungeon + 1} 안" : " · 월드") +
-                          $" · 깬 방 {data.roomsCleared} · 시간 {RunStats.FormatTime(elapsedSeconds)}" +
+                          $" · 깬 방 {data.roomsCleared} · Lv {saved.Stats.Level.Level} · 시간 {RunStats.FormatTime(elapsedSeconds)}" +
                           (DateTime.TryParse(data.savedAtUtc, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out DateTime savedAt)
                               ? $"\n저장 {savedAt.ToLocalTime():yyyy-MM-dd HH:mm} ({data.reason})" : "");
                 return true;

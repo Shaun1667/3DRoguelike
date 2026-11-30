@@ -31,7 +31,7 @@ namespace Game
 
         private void Update()
         {
-            float step = poses.blendSpeed * Time.deltaTime;
+            float step = poses.blendSpeed * PlayerTime.Delta;
             grip = Mathf.MoveTowards(grip, gun.IsAiming ? 1f : 0f, step);
             claw = Mathf.MoveTowards(claw, melee.IsAttacking ? 1f : 0f, step);
             // 매 프레임 넘긴다: Mutant 모습으로 컨트롤러가 바뀌면 매개변수가 처음 값으로 돌아간다

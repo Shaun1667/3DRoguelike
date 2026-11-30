@@ -35,12 +35,15 @@ MonoBehaviour:
   meleeEffect: {fileID: 6366276276271905385, guid: f5ae42b812239034b8eb862cb3c66e5a, type: 3}
   meleeEffectOffset: {x: 0, y: 0.8, z: 0.3}
   meleeEffectScale: 0.6
+  beastMelee: {fileID: 11400000, guid: d0c09353f169e6f40a51a5930e2b2b6d, type: 2}
   pistolDamage: 6
   pistolFireInterval: 0.22
   pistolMagazine: 12
   pistolReloadTime: 1.2
   pistolRange: 40
   tracerTime: 0.05
+  humanWeapons: {fileID: 11400000, guid: f401016229b29d4498a540f242c7342b, type: 2}
+  wind: {fileID: 11400000, guid: cb405b7c0614e894593a15b912e7f7c9, type: 2}
   rollSpeed: 6
   rollDuration: 0.8
   rollCooldown: 1

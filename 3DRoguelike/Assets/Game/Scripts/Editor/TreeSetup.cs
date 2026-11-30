@@ -19,6 +19,12 @@ namespace Game.EditorTools
         private const float CullScreenHeight = 0.05f; // 화면 높이의 5% 아래로 작아지면 그리지 않음 — 시야각 40°에서 약 230~350 m(안개 끝 320 m)
         private const float ColliderHeight = 4f;
 
+        // 바람(Game/Wind Lit, WindSetup): 나무 전체가 높이²로 천천히 휘고(sway, 꼭대기에서 이만큼 m — 키 10 ~ 13.5 m에서 약 1°, 돌풍 때 약 1.4°),
+        // 잎 재질은 잔떨림(flutter)을 더한다. 줄기는 sway만. 기준 높이 = 모델 키(재서 넣음). 정한 것 (Claude, 확인 필요, BALANCE 바람 절).
+        private const float TreeSway = 0.22f;
+        private const float TreeSwaySpeed = 0.35f;
+        private const float LeafFlutter = 0.035f;
+
         /// <summary>id(프리팹 Tree_{id}), FBX 이름, FBX 안 줄기 머티리얼 이름, 잎 머티리얼 이름 두 개.</summary>
         private static readonly (string id, string trunkMaterial, string leafMaterial1, string leafMaterial2)[] Models =
         {
@@ -30,6 +36,7 @@ namespace Game.EditorTools
         [MenuItem("Tools/Game/Setup Trees")]
         public static void Run()
         {
+            WindSetup.EnsureAsset();
             EnsureFolder("Assets/Game/Prefabs", "World");
             EnsureFolder(ArtFolder, "Materials");
             foreach (var model in Models) BuildTree(model.id, model.trunkMaterial, model.leafMaterial1, model.leafMaterial2);
@@ -84,6 +91,13 @@ namespace Game.EditorTools
                     trunkTransform = renderer.transform;
                 }
             }
+
+            // 바람: 나무 키(뿌리 기준 가장 높은 점)를 기준 높이로
+            float height = 1f;
+            foreach (Renderer renderer in renderers) height = Mathf.Max(height, renderer.bounds.max.y - root.transform.position.y);
+            WindSetup.Apply(trunk, new WindSetup.Look(TreeSway, 0f, height, TreeSwaySpeed));
+            WindSetup.Apply(leaves1, new WindSetup.Look(TreeSway, LeafFlutter, height, TreeSwaySpeed));
+            WindSetup.Apply(leaves2, new WindSetup.Look(TreeSway, LeafFlutter, height, TreeSwaySpeed));
 
             // 줄기 충돌: 밑동 둘레 정점으로 가운데 · 반지름을 잰다(잎에는 충돌 없음). NavMesh는 물리 충돌로 구워 나무 자리가 구멍이 된다
             var collider = root.AddComponent<CapsuleCollider>();

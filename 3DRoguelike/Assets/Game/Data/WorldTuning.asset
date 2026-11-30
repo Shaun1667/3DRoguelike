@@ -39,15 +39,249 @@ MonoBehaviour:
     groundBumps: 0
     outerRise: 0
     outerRiseStartWidth: {x: 0, y: 0}
-    layoutSeed: 0
-    prefabFolder: 
-    layoutMargin: {x: 0, y: 0}
-    clearLaneHalfWidth: 0
+    layoutSeed: 23
+    prefabFolder: Assets/Game/Prefabs/World/Forest/Props
+    layoutMargin: {x: 4, y: 18}
+    clearLaneHalfWidth: 4.5
     streetRows: []
-    props: []
+    props:
+    - every: 22
+      side: {x: 6, y: 16}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: Forest_RockLarge
+        weight: 30
+      - id: Forest_RockMossy
+        weight: 30
+      - id: Forest_RockPile
+        weight: 25
+      - id: Forest_RockFlat
+        weight: 15
+    - every: 14
+      side: {x: 5.5, y: 14}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: Forest_Bush
+        weight: 1
+    - every: 80
+      side: {x: 11, y: 18}
+      yawJitter: 30
+      flipChance: 0.5
+      kinds:
+      - id: Forest_FallenTreeRoots
+        weight: 1
+    - every: 40
+      side: {x: 6, y: 14}
+      yawJitter: 180
+      flipChance: 0
+      kinds:
+      - id: Forest_MutantFlower
+        weight: 40
+      - id: Forest_TentacleVine
+        weight: 30
+      - id: Forest_GlowMushroom
+        weight: 30
+    - every: 75
+      side: {x: 5.5, y: 9}
+      yawJitter: 20
+      flipChance: 0.5
+      kinds:
+      - id: Forest_RustyDrum
+        weight: 60
+      - id: Forest_BarbedFence
+        weight: 40
     boundaryHalfWidth: 0
     gateProps: []
     endProps: []
+    landmarks:
+    - id: Forest_Signpost
+      routeDistance: 12
+      side: -5.5
+      yaw: 0
+    - id: Forest_AbandonedTent
+      routeDistance: 118
+      side: -13
+      yaw: 70
+    - id: Forest_CampfireRemains
+      routeDistance: 114
+      side: -9.5
+      yaw: 0
+    - id: Forest_RustyDrum
+      routeDistance: 121.5
+      side: -10
+      yaw: 0
+    - id: Forest_EvolutionSign
+      routeDistance: 172
+      side: -7
+      yaw: 15
+    - id: Forest_Signpost
+      routeDistance: 278
+      side: 6.5
+      yaw: -10
+    - id: Forest_EvolutionSign
+      routeDistance: 332
+      side: -6.5
+      yaw: -12
+    groundCover:
+    - perSquareMeter: 0.1
+      scale: {x: 1.3, y: 1.9}
+      side: {x: 4.5, y: 20}
+      kinds:
+      - id: Forest_GrassClump
+        weight: 35
+      - id: Forest_Fern
+        weight: 25
+      - id: Forest_LeafLitter
+        weight: 20
+      - id: Forest_FlowerWhite
+        weight: 7
+      - id: Forest_FlowerYellow
+        weight: 7
+      - id: Forest_FlowerPurple
+        weight: 6
+    siteClearRadius: 9
+    cliffFolder: Assets/Game/Prefabs/World/Forest/Cliffs
+    cliffs:
+    - name: Foot
+      front: {x: -2.5, y: -0.5}
+      step: {x: 0.9, y: 1.5}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 30
+      tiltJitter: 5
+      kinds:
+      - id: Cliff_ScreeSlope
+        weight: 30
+      - id: Cliff_RockRidge
+        weight: 20
+      - id: Cliff_BoulderHugeRound
+        weight: 18
+      - id: Cliff_BoulderHugeAngular
+        weight: 18
+      - id: Cliff_BoulderStack
+        weight: 14
+    - name: Wall
+      front: {x: -1, y: 0.5}
+      step: {x: 0.4, y: 0.6}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 15
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_LayeredCliff
+        weight: 20
+      - id: Cliff_CrackedCliff
+        weight: 20
+      - id: Cliff_CliffWithRoots
+        weight: 18
+      - id: Cliff_CliffSlabTall
+        weight: 18
+      - id: Cliff_CliffCorner
+        weight: 14
+    - name: Upper
+      front: {x: 0.5, y: 2.5}
+      step: {x: 0.4, y: 0.6}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 5, y: 10}
+      yawJitter: 20
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_CrackedCliff
+        weight: 22
+      - id: Cliff_LayeredCliff
+        weight: 20
+      - id: Cliff_CliffWithRoots
+        weight: 16
+      - id: Cliff_CliffSlabWide
+        weight: 16
+      - id: Cliff_CliffSlabTall
+        weight: 14
+      - id: Cliff_CliffCorner
+        weight: 12
+    - name: High
+      front: {x: 1.5, y: 4}
+      step: {x: 0.4, y: 0.6}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 11, y: 17}
+      yawJitter: 25
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_CrackedCliff
+        weight: 22
+      - id: Cliff_LayeredCliff
+        weight: 18
+      - id: Cliff_CliffSlabWide
+        weight: 18
+      - id: Cliff_CliffSlabTall
+        weight: 16
+      - id: Cliff_CliffWithRoots
+        weight: 14
+      - id: Cliff_RockSpireCluster
+        weight: 12
+    - name: Top
+      front: {x: 2.5, y: 5.5}
+      step: {x: 0.45, y: 0.7}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 17, y: 23}
+      yawJitter: 30
+      tiltJitter: 2
+      kinds:
+      - id: Cliff_RockSpireCluster
+        weight: 25
+      - id: Cliff_CrackedCliff
+        weight: 20
+      - id: Cliff_LayeredCliff
+        weight: 15
+      - id: Cliff_CliffSlabTall
+        weight: 15
+      - id: Cliff_RockSpire
+        weight: 15
+      - id: Cliff_BoulderStack
+        weight: 10
+    - name: Crest
+      front: {x: 10, y: 18}
+      step: {x: 1, y: 1.8}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 40
+      tiltJitter: 3
+      kinds:
+      - id: Cliff_RockSpireCluster
+        weight: 30
+      - id: Cliff_RockSpire
+        weight: 30
+      - id: Cliff_CrackedCliff
+        weight: 15
+      - id: Cliff_BoulderStack
+        weight: 15
+      - id: Cliff_BoulderHugeAngular
+        weight: 10
+    - name: Back
+      front: {x: 20, y: 32}
+      step: {x: 1.5, y: 3}
+      scale: {x: 0.7, y: 1.3}
+      sink: {x: 0.4, y: 1.2}
+      lift: {x: 0, y: 0}
+      yawJitter: 60
+      tiltJitter: 3
+      kinds:
+      - id: Cliff_RockSpireCluster
+        weight: 40
+      - id: Cliff_RockSpire
+        weight: 30
+      - id: Cliff_LayeredCliff
+        weight: 15
+      - id: Cliff_BoulderStack
+        weight: 15
+    cliffClearHalfWidth: 6.5
   - id: City
     displayName: "\uD3D0\uD5C8 \uB3C4\uC2DC"
     startDistance: 385
@@ -197,6 +431,12 @@ MonoBehaviour:
     - id: City_Debris
       position: {x: 8, y: -4}
       yaw: 40
+    landmarks: []
+    groundCover: []
+    siteClearRadius: 0
+    cliffFolder: 
+    cliffs: []
+    cliffClearHalfWidth: 0
   valleyHalfWidth: 55
   passHalfWidth: 6
   passLength: 30
@@ -291,6 +531,7 @@ MonoBehaviour:
   nextRegionLabel: "\uB2E4\uC74C \uC9C0\uC5ED \u2014 \uC900\uBE44 \uC911"
   rewardTable: {fileID: 11400000, guid: 31a69e6127ecb214da28346b116bd0d5, type: 2}
   metaTree: {fileID: 11400000, guid: a9b5dd43f86ac484a817f390904be0c1, type: 2}
+  evolution: {fileID: 11400000, guid: 7801686de4b10554ca589bcee22323c8, type: 2}
   encounters:
   - routeDistance: 38
     sideOffset: 8

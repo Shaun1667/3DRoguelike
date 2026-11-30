@@ -44,11 +44,11 @@ namespace Game.EditorTools
         /// </summary>
         private static readonly (string name, string texture, Color tint, float metallic, float smoothness)[] ForestMaterials =
         {
-            ("ForestFloor", ForestGroundFolder + "/Ground_ForestFloor.png", new Color(0.8f, 0.8f, 0.76f), 0f, 0.05f), // 조금 어둡게: 갈색 · 초록 적(멧토끼 · 두꺼비)이 바닥에서 더 도드라지게
+            ("ForestFloor", ForestGroundFolder + "/Ground_ForestFloor.png", new Color(0.74f, 0.84f, 0.64f), 0f, 0.05f), // 살짝 잔디 쪽(수풀 벽 아래 풀밭), 적이 묻히지 않게 어둡게 둠
             ("ForestStartFloor", ForestGroundFolder + "/Ground_DirtTrail.png", new Color(0.82f, 1f, 0.8f), 0f, 0.05f),
             ("ForestBossFloor", ForestGroundFolder + "/Ground_DirtTrail.png", new Color(1f, 0.7f, 0.64f), 0f, 0.05f),
             ("ForestTreasureFloor", ForestGroundFolder + "/Ground_ForestFloor.png", new Color(1f, 0.88f, 0.52f), 0f, 0.05f),
-            ("ForestWall", GroundFolder + "/City_RubbleConcrete.png", new Color(0.76f, 0.82f, 0.7f), 0f, 0.05f), // 이끼 낀 사육장 콘크리트 담
+            ("ForestWall", ForestPropSetup.HedgeBaseColorPath, new Color(0.72f, 0.8f, 0.7f), 0f, 0.12f), // 다듬은 수풀(주목 생울타리) 벽, 진초록으로 눌러 둠 — 노멀은 Run이 따로 넣는다
             ("ForestBark", ForestGroundFolder + "/Ground_DirtTrail.png", new Color(0.45f, 0.34f, 0.25f), 0f, 0.05f), // 통나무 · 그루터기 껍질
             ("ForestCutWood", ForestGroundFolder + "/Ground_DirtTrail.png", new Color(0.95f, 0.78f, 0.58f), 0f, 0.05f), // 잘린 면
             ("ForestRock", ForestGroundFolder + "/Ground_PollutedSoil.png", new Color(0.8f, 0.8f, 0.78f), 0f, 0.1f), // 이끼 낀 바위
@@ -69,8 +69,11 @@ namespace Game.EditorTools
             EnsureFolder("Assets/Game/Data", "FloorThemes");
 
             foreach ((string name, string texture, Color tint) in Materials) WriteMaterial($"{MaterialFolder}/{name}.mat", $"{GroundFolder}/{texture}.png", tint, 0f, 0.05f);
+            ForestPropSetup.EnsureBuilt(); // VARCO 소품 24종(장식 · 바닥 장식)
+            (_, Texture2D hedgeNormal) = ForestPropSetup.HedgeTextures();
             foreach ((string name, string texture, Color tint, float metallic, float smoothness) in ForestMaterials)
                 WriteMaterial($"{ForestMaterialFolder}/{name}.mat", texture, tint, metallic, smoothness);
+            SetNormal(ForestMat("ForestWall"), hedgeNormal, 1.2f);
             AssetDatabase.SaveAssets();
             BuildForestProps();
             AssetDatabase.SaveAssets();
@@ -89,6 +92,7 @@ namespace Game.EditorTools
                 AssetDatabase.CreateAsset(theme, ForestThemePath);
                 AssetDatabase.SaveAssets();
             }
+            else if (UpgradeForestKennel(LoadForestTheme())) AssetDatabase.SaveAssets();
             Debug.Log($"[FloorThemeSetup] 던전 테마 재질 {Materials.Length + ForestMaterials.Length}개 · 숲 장식 프리팹 {ForestProps.Length + TreeProps.Length}개 · {CityThemePath} · {ForestThemePath}");
         }
 
@@ -163,6 +167,18 @@ namespace Game.EditorTools
             theme.sunColor = new Color(1f, 0.95f, 0.84f);
             theme.sunIntensity = 1.05f;
 
+            FillForestKennelDressing(theme);
+        }
+
+        /// <summary>
+        /// ForestKennel(던전 1) 꾸미기 표(BALANCE 8-1, 정한 것 (Claude, 확인 필요, 2026-11-30)). 도형 바위 · 통나무 · 그루터기 → VARCO 소품,
+        /// 벽 띠에 덤불 · 돌연변이 식물 · 드럼통 · 철조망 · 천막 · 이정표 · 표지판을 드물게, 방 안 엄폐물은 높이 1.6 m 이하, 바닥 장식(충돌 없음)을 모든 방에.
+        /// 벽은 다듬은 수풀(텍스처 2.5 m). 우리 · 울타리(사육장)는 그대로.
+        /// </summary>
+        private static void FillForestKennelDressing(FloorTheme theme)
+        {
+            string varco = ForestPropSetup.PrefabFolder;
+            theme.wallTile = 2.5f;
             theme.props = new[]
             {
                 // 벽 앞: 정면이 방 안쪽, 긴 변이 벽을 따라
@@ -171,18 +187,49 @@ namespace Game.EditorTools
                 Prop(ForestPropFolder, "Forest_TreeMutant", 8f, DressingPlace.Wall, 1f, 0f, 180f),
                 Prop(ForestPropFolder, "Kennel_Cage", 14f, DressingPlace.Wall, 1f, 0f, 6f),
                 Prop(ForestPropFolder, "Kennel_Fence", 16f, DressingPlace.Wall, 1f, 0f, 4f),
-                Prop(ForestPropFolder, "Forest_Log", 10f, DressingPlace.Wall, 1f, 0f, 8f),
-                Prop(ForestPropFolder, "Forest_Rock", 10f, DressingPlace.Wall, 1f, 0f, 20f),
+                Prop(varco, "Forest_FallenTreeRoots", 6f, DressingPlace.Wall, 0.7f, 90f, 4f), // 통나무 대신: 6 m라 0.7배 · 긴 변이 벽을 따라, 벽 띠에만
+                Prop(varco, "Forest_RockLarge", 4f, DressingPlace.Wall, 0.85f, 0f, 30f), // 바위 10 → 4 · 4 · 3
+                Prop(varco, "Forest_RockMossy", 4f, DressingPlace.Wall, 1f, 0f, 30f),
+                Prop(varco, "Forest_RockPile", 3f, DressingPlace.Wall, 1f, 0f, 30f),
                 Prop(PropFolder, "City_Barricade", 8f, DressingPlace.Wall, 0.9f, 0f, 8f), // 판자 · 녹슨 철판 바리케이드
                 Prop(PropFolder, "City_Debris", 6f, DressingPlace.Wall, 0.6f, 0f, 8f), // 무너진 담 잔해
-                // 방 안 엄폐물: 낮은 것만, 아무 방향
-                Prop(ForestPropFolder, "Forest_Rock", 30f, DressingPlace.Open, 1f, 0f, 180f),
-                Prop(ForestPropFolder, "Forest_Log", 25f, DressingPlace.Open, 1f, 0f, 180f),
-                Prop(ForestPropFolder, "Forest_Stump", 15f, DressingPlace.Open, 1f, 0f, 180f),
-                Prop(ForestPropFolder, "Kennel_Cage", 15f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_Bush", 5f, DressingPlace.Wall, 1f, 0f, 180f), // 드물게(합 19 / 벽 112)
+                Prop(varco, "Forest_MutantFlower", 2f, DressingPlace.Wall, 1f, 0f, 180f),
+                Prop(varco, "Forest_TentacleVine", 2f, DressingPlace.Wall, 1f, 0f, 180f),
+                Prop(varco, "Forest_GlowMushroom", 3f, DressingPlace.Wall, 1f, 0f, 180f),
+                Prop(varco, "Forest_RustyDrum", 2f, DressingPlace.Wall, 1f, 0f, 180f),
+                Prop(varco, "Forest_BarbedFence", 2f, DressingPlace.Wall, 1f, 0f, 4f),
+                Prop(varco, "Forest_AbandonedTent", 1f, DressingPlace.Wall, 0.8f, 0f, 6f),
+                Prop(varco, "Forest_Signpost", 1f, DressingPlace.Wall, 1f, 0f, 10f),
+                Prop(varco, "Forest_EvolutionSign", 1f, DressingPlace.Wall, 1f, 0f, 6f),
+                // 방 안 엄폐물: 낮은 것만(높이 × 배율 1.6 m 이하), 아무 방향
+                Prop(varco, "Forest_RockLarge", 16f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_RockMossy", 14f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_RockPile", 12f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_RockFlat", 6f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_Bush", 12f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(ForestPropFolder, "Kennel_Cage", 12f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_RustyDrum", 6f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_GlowMushroom", 5f, DressingPlace.Open, 1f, 0f, 180f),
+                Prop(varco, "Forest_MutantFlower", 4f, DressingPlace.Open, 0.8f, 0f, 180f),
+                Prop(varco, "Forest_TentacleVine", 3f, DressingPlace.Open, 0.7f, 0f, 180f),
+                Prop(varco, "Forest_AbandonedTent", 2f, DressingPlace.Open, 0.9f, 0f, 180f),
+                // 바닥 장식: 충돌 없음, 모든 방(문 · 길 · 적 자리 · 가운데 비움)
+                // 바닥 장식은 모델이 작아(풀 0.5 m) 방 크기에서 보이게 1.3 ~ 1.6배
+                Prop(varco, "Forest_GrassClump", 26f, DressingPlace.Ground, 1.6f, 0f, 180f),
+                Prop(varco, "Forest_Fern", 16f, DressingPlace.Ground, 1.5f, 0f, 180f),
+                Prop(varco, "Forest_LeafLitter", 14f, DressingPlace.Ground, 1.4f, 0f, 180f),
+                Prop(varco, "Forest_MossyPebbles", 10f, DressingPlace.Ground, 1.3f, 0f, 180f),
+                Prop(varco, "Forest_FlowerWhite", 7f, DressingPlace.Ground, 1.5f, 0f, 180f),
+                Prop(varco, "Forest_FlowerYellow", 7f, DressingPlace.Ground, 1.5f, 0f, 180f),
+                Prop(varco, "Forest_FlowerPurple", 5f, DressingPlace.Ground, 1.5f, 0f, 180f),
+                Prop(varco, "Forest_MushroomCluster", 7f, DressingPlace.Ground, 1.3f, 0f, 180f),
+                Prop(varco, "Forest_ToxicPuddle", 2f, DressingPlace.Ground, 1f, 0f, 180f),
+                Prop(varco, "Forest_CampfireRemains", 1f, DressingPlace.Ground, 1f, 0f, 180f),
             };
             theme.wallPropsPerCell = new Vector2Int(4, 6);
-            theme.openPropsPerCell = new Vector2Int(1, 3);
+            theme.openPropsPerCell = new Vector2Int(2, 4); // 골고루(전 1 ~ 3)
+            theme.groundPropsPerCell = new Vector2Int(40, 60); // 칸(24 m)마다, 비울 자리에 걸린 것은 버려 실제로는 조금 덜
             theme.wallBandDepth = 3.2f;
             theme.doorClearance = 4f;
             theme.spawnClearance = 2f;
@@ -190,6 +237,28 @@ namespace Game.EditorTools
             theme.laneHalfWidth = 2.5f;
             theme.propGap = 0.4f;
             theme.openWallMargin = 5f;
+        }
+
+        /// <summary>이미 있는 ForestKennel 테마(도형 소품 때)를 VARCO 소품 · 바닥 장식 · 수풀 벽 표로 한 번 바꾼다. 바닥 장식 줄이 있으면 다시 안 건드린다(고친 값 그대로).</summary>
+        private static bool UpgradeForestKennel(FloorTheme theme)
+        {
+            if (theme == null) return false;
+            foreach (FloorTheme.Prop prop in theme.props) if (prop.place == DressingPlace.Ground) return false;
+            theme.floor = ForestMat("ForestFloor");
+            theme.wall = ForestMat("ForestWall");
+            FillForestKennelDressing(theme);
+            EditorUtility.SetDirty(theme);
+            Debug.Log($"[FloorThemeSetup] {ForestThemePath}: VARCO 소품 · 바닥 장식 · 수풀 벽 표로 바꿈({theme.props.Length}줄)");
+            return true;
+        }
+
+        private static void SetNormal(Material material, Texture2D normal, float strength)
+        {
+            if (material == null) return;
+            material.SetTexture("_BumpMap", normal);
+            material.SetFloat("_BumpScale", strength);
+            if (normal != null) material.EnableKeyword("_NORMALMAP"); else material.DisableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(material);
         }
 
         private static FloorTheme.Prop Prop(string id, float weight, DressingPlace place, float scale, float yawOffset, float yawJitter)

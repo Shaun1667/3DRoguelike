@@ -69,6 +69,19 @@ namespace Game
         [Min(0f)] public float propGap = 0.4f;
         [Tooltip("방 안 엄폐물이 방 경계에서 떨어질 거리(m)")]
         [Min(0f)] public float openWallMargin = 5f;
+        [Tooltip("칸 하나에 바닥 장식(place = Ground, 충돌 없음) 수 최소 · 최대(모든 방). 문 · 길 · 적 자리 · 가운데는 비움")]
+        public Vector2Int groundPropsPerCell = Vector2Int.zero;
+
+        /// <summary>바닥 장식 종류가 있는가.</summary>
+        public bool HasGroundCover
+        {
+            get
+            {
+                if (groundPropsPerCell.y <= 0) return false;
+                foreach (Prop prop in props) if (prop.place == DressingPlace.Ground && prop.prefab != null && prop.weight > 0f) return true;
+                return false;
+            }
+        }
 
         /// <summary>장식 종류의 바닥 자리 = 프리팹 BoxCollider(없으면 렌더러 경계) × 배율.</summary>
         public static Vector2 Footprint(Prop prop)
@@ -77,13 +90,23 @@ namespace Game
             float scale = prop.scale > 0f ? prop.scale : 1f;
             var box = prop.prefab.GetComponent<BoxCollider>();
             if (box != null) return new Vector2(box.size.x, box.size.z) * scale;
+            // 충돌 상자가 없는 것(바닥 장식): 메시 경계를 루트 기준으로(에셋의 Renderer.bounds는 씬에 없으면 믿을 수 없다)
             var bounds = new Bounds();
             bool any = false;
-            foreach (Renderer renderer in prop.prefab.GetComponentsInChildren<Renderer>())
+            Transform root = prop.prefab.transform;
+            foreach (MeshFilter filter in prop.prefab.GetComponentsInChildren<MeshFilter>())
             {
-                if (!any) bounds = renderer.bounds;
-                else bounds.Encapsulate(renderer.bounds);
-                any = true;
+                if (filter.sharedMesh == null) continue;
+                Bounds local = filter.sharedMesh.bounds;
+                Matrix4x4 toRoot = root.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector3 corner = local.center + Vector3.Scale(local.extents, new Vector3((k & 1) == 0 ? -1f : 1f, (k & 2) == 0 ? -1f : 1f, (k & 4) == 0 ? -1f : 1f));
+                    Vector3 p = toRoot.MultiplyPoint3x4(corner);
+                    if (!any) bounds = new Bounds(p, Vector3.zero);
+                    else bounds.Encapsulate(p);
+                    any = true;
+                }
             }
             return any ? new Vector2(bounds.size.x, bounds.size.z) * scale : Vector2.zero;
         }

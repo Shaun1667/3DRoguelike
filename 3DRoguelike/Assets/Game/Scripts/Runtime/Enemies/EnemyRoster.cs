@@ -18,8 +18,12 @@ namespace Game
         public struct SpeciesEntry
         {
             public EnemySpecies species;
+            [Tooltip("② Mutant. 새 종(② 모델 없음)은 같은 행동 기존 종의 ②로 대신한다(EnemySetup)")]
             public GameObject mutantPrefab;
+            [Tooltip("③ E 개체. 새 종은 같은 행동 기존 종의 ③")]
             public GameObject evolvedPrefab;
+            [Tooltip("① 동물(3-12). 비면 ②")]
+            public GameObject animalPrefab;
             [Tooltip("한 번 뽑히면 방 적 수(자리)에서 이만큼 쓴다")]
             [Min(1)] public int slots;
             [Tooltip("한 번 뽑히면 나오는 마릿수(떼) 최소 · 최대")]
@@ -40,8 +44,14 @@ namespace Game
         public struct Stage
         {
             public string name;
-            [Tooltip("한 번 뽑을 때 E 개체일 확률(떼는 다 같이). 길 위 무리는 늘 0")]
+            [Tooltip("주로 나오는 모습(숲 = ① Animal, 도시 = ② Mutant)")]
+            public EnemyGrade mainGrade;
+            [Tooltip("간간히 섞이는 모습(숲 = ② Mutant, 도시 = ③ Evolved)")]
+            public EnemyGrade mixGrade;
+            [Tooltip("던전 방에서 한 번 뽑을 때 mixGrade일 확률(떼는 다 같이). 예전 이름 evolvedChance")]
             [Range(0f, 1f)] public float evolvedChance;
+            [Tooltip("길 위 무리에서 mixGrade일 확률(도시 = 0: 길 위는 Mutant만)")]
+            [Range(0f, 1f)] public float roadMixChance;
             [Tooltip("던전 방 비중(앞 방 · 길 위 비중이 비면 이것)")]
             public Weight[] weights;
             [Tooltip("시작 방에서 이 거리(문 수) 이하인 방은 nearWeights. 0이면 없음 — 첫 방이 너무 세지 않게")]
@@ -61,6 +71,14 @@ namespace Game
             // 도시(2026-11-27): 너구리 떼 3~5(멧토끼와 같은 방식) · 여우 한 마리
             new SpeciesEntry { species = EnemySpecies.RaccoonDog, slots = 2, groupMin = 3, groupMax = 5, groupSpread = 1.5f },
             new SpeciesEntry { species = EnemySpecies.Fox, slots = 1, groupMin = 1, groupMax = 1 },
+            // 3-12 ① 동물 새 종(2026-11-30, 정한 것 Claude · 확인 필요): 늑대 무리 2~3 · 담비 1~2, 호랑이 · 곰은 자리 3(강함)
+            new SpeciesEntry { species = EnemySpecies.Wolf, slots = 2, groupMin = 2, groupMax = 3, groupSpread = 1.6f },
+            new SpeciesEntry { species = EnemySpecies.LeopardCat, slots = 1, groupMin = 1, groupMax = 1 },
+            new SpeciesEntry { species = EnemySpecies.Marten, slots = 1, groupMin = 1, groupMax = 2, groupSpread = 1.2f },
+            new SpeciesEntry { species = EnemySpecies.Goral, slots = 2, groupMin = 1, groupMax = 1 },
+            new SpeciesEntry { species = EnemySpecies.Tiger, slots = 3, groupMin = 1, groupMax = 1 },
+            new SpeciesEntry { species = EnemySpecies.Bear, slots = 3, groupMin = 1, groupMax = 1 },
+            new SpeciesEntry { species = EnemySpecies.Otter, slots = 1, groupMin = 1, groupMax = 1 },
         };
 
         [Tooltip("던전 순서대로(0 = 숲 던전 1). 표보다 뒤 던전은 마지막 단계")]
@@ -68,23 +86,38 @@ namespace Game
         {
             new Stage
             {
-                name = "숲 던전 1 (+ 그 앞 길)", evolvedChance = 0f,
-                // 결정 2026-11-25(사용자) "멧돼지 두꺼비를 던전 1에 섞어줘" — 비중 · 앞 방은 정한 것(Claude, 확인 필요)
-                weights = new[] { W(EnemySpecies.Badger, 3), W(EnemySpecies.Hare, 1), W(EnemySpecies.Boar, 1), W(EnemySpecies.Toad, 1) },
+                // 결정 2026-11-30(사용자) "숲에서는 각각 동물들 전부 출현하되 1단계 애들만 나오게 하고 2단계도 간간히 나오게 해줘"
+                // — 13종 ① 동물, ② 약 15%(길 위 포함). 비중 · 앞 방 · 호랑이 · 곰 드물게는 정한 것(Claude, 확인 필요)
+                name = "숲 던전 1 (+ 그 앞 길)", mainGrade = EnemyGrade.Animal, mixGrade = EnemyGrade.Mutant, evolvedChance = 0.15f, roadMixChance = 0.15f,
+                weights = new[]
+                {
+                    W(EnemySpecies.Badger, 6), W(EnemySpecies.Wolf, 4), W(EnemySpecies.Fox, 4), W(EnemySpecies.RaccoonDog, 4), W(EnemySpecies.Hare, 4),
+                    W(EnemySpecies.LeopardCat, 4), W(EnemySpecies.Marten, 4), W(EnemySpecies.Toad, 3), W(EnemySpecies.Otter, 3),
+                    W(EnemySpecies.Boar, 2), W(EnemySpecies.Goral, 2), W(EnemySpecies.Tiger, 1), W(EnemySpecies.Bear, 1),
+                },
                 nearRoomDistance = 1,
-                nearWeights = new[] { W(EnemySpecies.Badger, 3), W(EnemySpecies.Hare, 1) },
-                roadWeights = new[] { W(EnemySpecies.Badger, 3), W(EnemySpecies.Hare, 1) },
+                nearWeights = new[]
+                {
+                    W(EnemySpecies.Badger, 6), W(EnemySpecies.Fox, 4), W(EnemySpecies.RaccoonDog, 4), W(EnemySpecies.Hare, 4),
+                    W(EnemySpecies.LeopardCat, 4), W(EnemySpecies.Marten, 4), W(EnemySpecies.Wolf, 2), W(EnemySpecies.Toad, 2), W(EnemySpecies.Otter, 2),
+                },
+                roadWeights = new[]
+                {
+                    W(EnemySpecies.Badger, 6), W(EnemySpecies.Wolf, 4), W(EnemySpecies.Fox, 4), W(EnemySpecies.RaccoonDog, 4), W(EnemySpecies.Hare, 4),
+                    W(EnemySpecies.LeopardCat, 4), W(EnemySpecies.Marten, 4), W(EnemySpecies.Toad, 3), W(EnemySpecies.Otter, 3),
+                    W(EnemySpecies.Boar, 2), W(EnemySpecies.Goral, 2), W(EnemySpecies.Tiger, 1), W(EnemySpecies.Bear, 1),
+                },
             },
             new Stage
             {
-                name = "도시 던전 (+ 그 앞 길)", evolvedChance = 0.25f,
+                name = "도시 던전 (+ 그 앞 길)", mainGrade = EnemyGrade.Mutant, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.25f,
                 // 2026-11-27 도시 종: 방은 너구리 · 여우 위주 + 멧돼지 · 두꺼비 조금(탱커 · 원거리 역할), 길 위는 도시 종만 — 정한 것(Claude, 확인 필요)
                 weights = new[] { W(EnemySpecies.RaccoonDog, 2), W(EnemySpecies.Fox, 3), W(EnemySpecies.Boar, 1), W(EnemySpecies.Toad, 1) },
                 roadWeights = new[] { W(EnemySpecies.RaccoonDog, 1), W(EnemySpecies.Fox, 1) },
             },
             new Stage
             {
-                name = "세 번째 던전 (+ 그 앞 길) — 아직 없음(전 숲 던전 3 단계)", evolvedChance = 0.5f,
+                name = "세 번째 던전 (+ 그 앞 길) — 아직 없음(전 숲 던전 3 단계)", mainGrade = EnemyGrade.Mutant, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.5f,
                 weights = new[] { W(EnemySpecies.Badger, 2), W(EnemySpecies.Hare, 1), W(EnemySpecies.Boar, 2), W(EnemySpecies.Toad, 2) },
             },
         };
@@ -101,7 +134,7 @@ namespace Game
             var tables = new List<EnemyStage>(stages.Length);
             foreach (Stage stage in stages)
             {
-                tables.Add(new EnemyStage(Pairs(stage.weights), stage.evolvedChance,
+                tables.Add(new EnemyStage(Pairs(stage.weights), stage.mainGrade, stage.mixGrade, stage.evolvedChance, stage.roadMixChance,
                     Pairs(stage.nearWeights), stage.nearRoomDistance, Pairs(stage.roadWeights)));
             }
             return new EnemyMix(rules, tables);
@@ -131,7 +164,7 @@ namespace Game
         public GameObject PrefabFor(EnemyKind kind)
         {
             if (!TryGetEntry(kind.Species, out SpeciesEntry entry)) return null;
-            GameObject prefab = kind.Grade == EnemyGrade.Evolved ? entry.evolvedPrefab : entry.mutantPrefab;
+            GameObject prefab = kind.Grade == EnemyGrade.Evolved ? entry.evolvedPrefab : kind.Grade == EnemyGrade.Animal ? entry.animalPrefab : entry.mutantPrefab;
             return prefab != null ? prefab : entry.mutantPrefab;
         }
 
@@ -145,9 +178,12 @@ namespace Game
                 return null;
             }
             GameObject instance = Instantiate(prefab, position, rotation, parent);
-            instance.name = $"{kind.Species}_{(kind.Grade == EnemyGrade.Evolved ? "E" : "Mutant")}";
+            instance.name = $"{kind.Species}_{GradeLabel(kind.Grade)}";
             return instance.GetComponent<Enemy>();
         }
+
+        /// <summary>프리팹 · 인스턴스 이름의 모습 글(① Animal · ② Mutant · ③ E).</summary>
+        public static string GradeLabel(EnemyGrade grade) => grade == EnemyGrade.Evolved ? "E" : grade == EnemyGrade.Animal ? "Animal" : "Mutant";
 
         /// <summary>떼 하나를 가운데 둘레에 내보낸다(길 위 무리 · 디버그 소환). 모두 가운데의 플레이어 쪽을 본다.</summary>
         public List<Enemy> SpawnGroup(EnemyKind kind, int size, Vector3 center, Quaternion rotation, Transform parent)

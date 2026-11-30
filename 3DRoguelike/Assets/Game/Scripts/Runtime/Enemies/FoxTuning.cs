@@ -11,6 +11,7 @@ namespace Game
             displayName = "여우 Mutant";
             evolvedDisplayName = "여우 E 개체";
             maxHealth = 22;
+            experience = 2; evolvedExperience = 4; // BALANCE 18
             moveSpeed = 4.4f;
             windupLeanAngle = 15f;
             strikeLeanAngle = 20f;

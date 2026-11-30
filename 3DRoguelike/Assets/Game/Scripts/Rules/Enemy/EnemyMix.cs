@@ -12,13 +12,31 @@ namespace Game.Rules
         Toad,   // 두꺼비: 원거리 독액
         RaccoonDog, // 너구리: 작고 약한 떼, 할퀴고 문다(도시, 2026-11-27)
         Fox,        // 여우: 달려들어 물고 빠지는 히트앤런(도시, 2026-11-27)
+        // 3-12(2026-11-30): ① 동물 새 종 — 행동은 기존 종을 나눠 씀(늑대 = 오소리 · 삵 · 담비 = 멧토끼 · 산양 · 호랑이 · 곰 = 멧돼지 · 수달 = 두꺼비)
+        Wolf,       // 늑대
+        LeopardCat, // 삵
+        Marten,     // 담비
+        Goral,      // 산양
+        Tiger,      // 호랑이
+        Bear,       // 반달가슴곰(일반 적 ①, 숲 보스 곰 ②와 다름)
+        Otter,      // 수달
     }
 
-    /// <summary>같은 종의 두 모습(결정 2026-11-12, 사용자). E 개체는 체력이 더 많고 공격이 하나 더 있다.</summary>
+    /// <summary>
+    /// 같은 종의 모습 = 진화 단계(결정 2026-11-12 · 2026-11-30, 사용자). ① 동물 · ② 변이(Mutant) · ③ 첫 두 발(E 개체).
+    /// E 개체는 체력이 더 많고 공격이 하나 더 있다, 동물은 체력 · 피해가 Mutant보다 낮다(배율은 종 수치 에셋). 값이 데이터에 남으니 끝에만 더한다.
+    /// </summary>
     public enum EnemyGrade
     {
-        Mutant,  // 네 발, 본능
-        Evolved, // E 개체, 두 발
+        Mutant,  // ② 네 발, 본능
+        Evolved, // ③ E 개체, 두 발
+        Animal,  // ① 동물(3-12)
+    }
+
+    public static class EnemyGrades
+    {
+        /// <summary>진화 단계 번호(① 동물 = 1 · ② Mutant = 2 · ③ E 개체 = 3).</summary>
+        public static int Step(EnemyGrade grade) => grade == EnemyGrade.Animal ? 1 : grade == EnemyGrade.Mutant ? 2 : 3;
     }
 
     /// <summary>나올 적 하나의 종류: 종 + 모습.</summary>
@@ -74,7 +92,11 @@ namespace Game.Rules
         Road,     // 길 위 무리(E 개체 없음)
     }
 
-    /// <summary>진행 단계(던전 순서) 하나의 종 비중과 E 개체 비율. 앞 방 · 길 위 비중을 따로 줄 수 있다.</summary>
+    /// <summary>
+    /// 진행 단계(던전 순서) 하나의 종 비중과 모습 섞기. 앞 방 · 길 위 비중을 따로 줄 수 있다.
+    /// 모습: 뽑을 때마다 <see cref="MainGrade"/>(주로), <see cref="MixChance"/> 확률로 <see cref="MixGrade"/>(간간히) — 길 위는 <see cref="RoadMixChance"/>.
+    /// 예전 표(② Mutant 주로 · ③ E 개체 EvolvedChance · 길 위 E 없음)는 기본값이라 같은 난수 = 같은 결과.
+    /// </summary>
     public sealed class EnemyStage
     {
         readonly List<(EnemySpecies species, int weight)> weights;
@@ -101,7 +123,22 @@ namespace Game.Rules
             if (evolvedChance < 0f || evolvedChance > 1f) throw new ArgumentOutOfRangeException(nameof(evolvedChance));
 
             this.weights = ReadWeights(weights, nameof(weights));
-            EvolvedChance = evolvedChance;
+            MixChance = evolvedChance;
+            MainGrade = EnemyGrade.Mutant;
+            MixGrade = EnemyGrade.Evolved;
+        }
+
+        /// <summary>모습을 정해 주는 단계(3-12): 주로 mainGrade, mixChance로 mixGrade, 길 위 무리는 roadMixChance로 mixGrade.</summary>
+        public EnemyStage(IEnumerable<(EnemySpecies species, int weight)> weights,
+            EnemyGrade mainGrade, EnemyGrade mixGrade, float mixChance, float roadMixChance,
+            IEnumerable<(EnemySpecies species, int weight)> nearWeights, int nearRoomDistance,
+            IEnumerable<(EnemySpecies species, int weight)> roadWeights)
+            : this(weights, mixChance, nearWeights, nearRoomDistance, roadWeights)
+        {
+            if (roadMixChance < 0f || roadMixChance > 1f) throw new ArgumentOutOfRangeException(nameof(roadMixChance));
+            MainGrade = mainGrade;
+            MixGrade = mixGrade;
+            RoadMixChance = roadMixChance;
         }
 
         static List<(EnemySpecies, int)> ReadWeights(IEnumerable<(EnemySpecies species, int weight)> source, string name)
@@ -134,8 +171,16 @@ namespace Game.Rules
         /// <summary>시작 방에서 distance만큼 떨어진 던전 방은 앞 방인가 · 먼 방인가.</summary>
         public EnemyPlace RoomPlace(int distanceFromStart) =>
             distanceFromStart <= NearRoomDistance ? EnemyPlace.NearRoom : EnemyPlace.Room;
-        /// <summary>한 번 뽑을 때 E 개체로 나올 확률(떼는 다 같이).</summary>
-        public float EvolvedChance { get; }
+        /// <summary>주로 나오는 모습(숲 = ① 동물, 도시 = ② Mutant).</summary>
+        public EnemyGrade MainGrade { get; }
+        /// <summary>간간히 섞이는 모습(숲 = ② Mutant, 도시 = ③ E 개체).</summary>
+        public EnemyGrade MixGrade { get; }
+        /// <summary>던전 방에서 한 번 뽑을 때 <see cref="MixGrade"/>로 나올 확률(떼는 다 같이).</summary>
+        public float MixChance { get; }
+        /// <summary>길 위 무리에서의 그 확률(예전 표는 0 = 길 위 E 개체 없음).</summary>
+        public float RoadMixChance { get; }
+        /// <summary>예전 이름: 던전 방의 섞기 확률(② 주로인 단계에서는 E 개체 확률).</summary>
+        public float EvolvedChance => MixChance;
     }
 
     /// <summary>적 구성 표: 종마다 나오는 방식 + 단계마다 비중. 값은 BALANCE.md 14번(`Data/EnemyRoster.asset`).</summary>
@@ -222,10 +267,10 @@ namespace Game.Rules
         /// <summary>곳(던전 방 · 앞 방 · 길 위)의 비중으로 뽑는다. 길 위는 E 개체 없음.</summary>
         public static List<EnemyPick> Pick(EnemyMix mix, int stage, EnemyPlace place, int slots, IRandom random)
         {
-            return Pick(mix, stage, place, slots, place != EnemyPlace.Road, random);
+            return Pick(mix, stage, place, slots, true, random);
         }
 
-        static List<EnemyPick> Pick(EnemyMix mix, int stage, EnemyPlace place, int slots, bool allowEvolved, IRandom random)
+        static List<EnemyPick> Pick(EnemyMix mix, int stage, EnemyPlace place, int slots, bool allowMix, IRandom random)
         {
             if (mix == null) throw new ArgumentNullException(nameof(mix));
             if (random == null) throw new ArgumentNullException(nameof(random));
@@ -263,12 +308,12 @@ namespace Game.Rules
                     }
                 }
 
-                float chance = allowEvolved ? table.EvolvedChance : 0f;
-                bool evolved = chance >= 1f || (chance > 0f && random.NextFloat() < chance);
+                float chance = !allowMix ? 0f : place == EnemyPlace.Road ? table.RoadMixChance : table.MixChance;
+                bool mixed = chance >= 1f || (chance > 0f && random.NextFloat() < chance);
 
                 EnemySpeciesRule rule = mix.Rule(chosen);
                 int size = rule.GroupMin == rule.GroupMax ? rule.GroupMin : random.Range(rule.GroupMin, rule.GroupMax + 1);
-                picks.Add(new EnemyPick(new EnemyKind(chosen, evolved ? EnemyGrade.Evolved : EnemyGrade.Mutant), size));
+                picks.Add(new EnemyPick(new EnemyKind(chosen, mixed ? table.MixGrade : table.MainGrade), size));
                 remaining -= rule.Slots;
             }
             return picks;

@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25a55ca7d997ed54a8b0b18e02a519b1, type: 3}
+  m_Name: HumanWeapons
+  m_EditorClassIdentifier: Game.Runtime::Game.HumanWeaponTable
+  weapons:
+  - spec:
+      weapon: 1
+      displayName: "\uAD8C\uCD1D"
+      humanRequired: 0
+      damage: 6
+      mode: 0
+      fireInterval: 0.22
+      magazine: 12
+      reloadTime: 1.2
+      range: 40
+      spreadDegrees: 0
+      pierce: 1
+      aimMoveMultiplier: 0.6
+    model: {fileID: 0}
+    muzzle: {x: -0.04, y: 0.088, z: 0.33}
+    shotColor: {r: 1, g: 0.85, b: 0.4, a: 1}
+    shotWidth: 0.02
+    shotTime: 0.05
+  - spec:
+      weapon: 2
+      displayName: "\uB3CC\uACA9\uC18C\uCD1D"
+      humanRequired: 4
+      damage: 5
+      mode: 1
+      fireInterval: 0.1
+      magazine: 30
+      reloadTime: 1.8
+      range: 50
+      spreadDegrees: 1.5
+      pierce: 1
+      aimMoveMultiplier: 0.5
+    model: {fileID: 5216400391945222403, guid: eadc3484f9c8c3c4cad2aa07e5aced3c, type: 3}
+    muzzle: {x: -0.04, y: 0.1, z: 0.62}
+    shotColor: {r: 1, g: 0.75, b: 0.3, a: 1}
+    shotWidth: 0.025
+    shotTime: 0.04
+  - spec:
+      weapon: 3
+      displayName: "\uB808\uC774\uC800\uD3EC"
+      humanRequired: 8
+      damage: 5
+      mode: 2
+      fireInterval: 0.08
+      magazine: 40
+      reloadTime: 2
+      range: 60
+      spreadDegrees: 0
+      pierce: 4
+      aimMoveMultiplier: 0.45
+    model: {fileID: 1923287830796735843, guid: 998168ae1e6c0044b91b07628c82fe21, type: 3}
+    muzzle: {x: -0.04, y: 0.1, z: 0.66}
+    shotColor: {r: 0.35, g: 0.95, b: 1, a: 1}
+    shotWidth: 0.07
+    shotTime: 0.1
+  missile:
+    displayName: "\uBBF8\uC0AC\uC77C \uD3EC"
+    humanRequired: 12
+    damage: 80
+    radius: 4.5
+    edgeDamageRatio: 0.4
+    cooldown: 10
+    speed: 28
+    range: 45
+  missileModel: {fileID: 1747215315075869053, guid: e87003302a57a8244af0c1f46df31114, type: 3}
+  explosionMaterial: {fileID: 2100000, guid: 2dc8d983e5ffa334b81ab62588c89b83, type: 2}
+  warningMaterial: {fileID: 2100000, guid: 8065fbfea015baa4b956989a61135639, type: 2}
+  explosionColor: {r: 1, g: 0.55, b: 0.15, a: 1}
+  warningColor: {r: 1, g: 0.2, b: 0.15, a: 1}
+  explosionTime: 0.35

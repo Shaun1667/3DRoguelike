@@ -22,7 +22,8 @@ namespace Game.EditorTools
         private const string TerrainDataPath = ArtFolder + "/WorldTerrain.asset";
         private const string GroundFolder = ArtFolder + "/Ground";
         private const string SkyPath = ArtFolder + "/WorldSky.mat";
-        private static readonly Color RockColor = new Color(0.42f, 0.41f, 0.39f);
+        // 절벽 바위 단색: 경계 바위산(VARCO 바위 평균 색 0.44 · 0.38 · 0.29)을 어둡게 한 값 — 바위 사이 틈이 그늘진 바위 틈처럼 보이게(전 0.42 · 0.41 · 0.39 회색)
+        private static readonly Color RockColor = new Color(0.25f, 0.22f, 0.18f);
         private const string NavMeshPath = ArtFolder + "/WorldNavMesh.asset";
         private const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
         private const float SiteFlatRadius = 14f;
@@ -44,7 +45,9 @@ namespace Game.EditorTools
             VillageTuning village = VillageSetup.LoadOrCreateTuning();
             // 마을은 VillageTuning.placeInWorld가 켜져 있을 때만 월드에 둔다(꺼져 있으면 지형 · 나무 · NavMesh에 마을 자리가 없다)
             VillageSetup.Area villageArea = village.placeInWorld ? VillageSetup.AreaOf(village, route) : null;
-            if (HasRegionLayouts(tuning)) CitySetup.Run(); // 도시 소품 프리팹 · 바닥 레이어(TreeSetup처럼 매번 같은 결과)
+            if (HasRegionLayouts(tuning)) CitySetup.Run(); // 도시 소품 · 바닥 레이어(TreeSetup처럼 매번 같은 결과)
+            if (UsesForestProps(tuning)) ForestPropSetup.Run(); // 길가 VARCO 소품(매번 같은 결과)
+            if (UsesCliffs(tuning)) ForestCliffSetup.Run(); // 골짜기 경계 바위산 프리팹(매번 같은 결과)
             TestRoomSetup.BuildLighting();
             BuildAtmosphere(tuning); // BuildLighting의 앰비언트를 월드용으로 덮어쓴다(시험 방은 그대로)
 
@@ -73,10 +76,14 @@ namespace Game.EditorTools
 
             BuildTrees(tuning, route, ground, root.transform, sites, entrances, villageArea);
             if (villageArea != null) VillageSetup.Build(village, villageArea, tuning, route, terrain, root.transform, font); // 마을 집 · 울타리 · 주민도 NavMesh에 구멍을 낸다
-            int regionProps = BuildRegionLayouts(tuning, route, ground, root.transform);
+            var regionLayouts = new List<(Layout layout, Transform root, int index)>();
+            int regionProps = BuildRegionLayouts(tuning, route, ground, root.transform, regionLayouts);
 
             // 관문을 세우기 전에 굽는다 — 관문이 열리면 지나갈 길이 이미 NavMesh에 있게
             BakeNavMesh(root);
+            // 경계 바위산은 화면용 — NavMesh를 굽은 뒤 세워 길 · NavMesh를 바꾸지 않는다(NavMeshModifier로 다시 구워도 빠짐)
+            int cliffPieces = 0;
+            foreach ((Layout layout, Transform regionRoot, int index) in regionLayouts) cliffPieces += BuildCliffs(tuning, route, layout, regionRoot, index);
             GameObject[] gates = BuildGates(tuning, route, ground, font);
             BuildBounds(ground, root.transform);
 
@@ -114,7 +121,7 @@ namespace Game.EditorTools
             AssetDatabase.SaveAssets();
             var tiles = new System.Text.StringBuilder();
             foreach (Terrain tile in ground.Tiles) tiles.Append($" · {tile.name} {tile.terrainData.size.x:0} × {tile.terrainData.size.z:0} m");
-            Debug.Log($"[WorldSetup] 월드 씬 생성: {CurrentRun.WorldScene} · 길 {route.Length:0} m · 지역 {tuning.regions.Length}개 · 던전 {tuning.dungeons.Length}개 · 지역 배치 프리팹 {regionProps}개{tiles}");
+            Debug.Log($"[WorldSetup] 월드 씬 생성: {CurrentRun.WorldScene} · 길 {route.Length:0} m · 지역 {tuning.regions.Length}개 · 던전 {tuning.dungeons.Length}개 · 지역 배치 프리팹 {regionProps}개 · 경계 바위 {cliffPieces}개{tiles}");
         }
 
         public static WorldTuning LoadOrCreateTuning()
@@ -130,12 +137,29 @@ namespace Game.EditorTools
             if (tuning.rewardTable == null) tuning.rewardTable = AssetDatabase.LoadAssetAtPath<RewardTable>(RewardTablePath);
             // 판 밖 성장 트리 · 영구 재화 표(3-7) — 없으면 기본 표로 만든다(있으면 에셋 값이 기준)
             if (tuning.metaTree == null) tuning.metaTree = LoadOrCreateMetaTree();
+            // 판 안 레벨 곡선 · 진화 트리 표 — 없으면 기본 표로 만든다(있으면 에셋 값이 기준)
+            if (tuning.evolution == null) tuning.evolution = LoadOrCreateEvolution();
+            // 숲 길가 VARCO 소품 · 바닥 장식 배치 — 비어 있을 때만 첫 값(있으면 에셋 값이 기준)
+            ForestPropSetup.FillForestRoadside(tuning);
+            // 숲 골짜기 경계 바위산 띠 — 비어 있을 때만 첫 값(있으면 에셋 값이 기준)
+            ForestCliffSetup.FillForestCliffs(tuning);
             EditorUtility.SetDirty(tuning); // 새로 생긴 필드를 파일에 남긴다
             return tuning;
         }
 
         private const string RewardTablePath = "Assets/Game/Data/RewardTable.asset";
         public const string MetaTreePath = "Assets/Game/Data/MetaTree.asset";
+
+        public const string EvolutionPath = "Assets/Game/Data/EvolutionTree.asset";
+
+        public static EvolutionTable LoadOrCreateEvolution()
+        {
+            var table = AssetDatabase.LoadAssetAtPath<EvolutionTable>(EvolutionPath);
+            if (table != null) return table;
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<EvolutionTable>(), EvolutionPath);
+            AssetDatabase.SaveAssets();
+            return AssetDatabase.LoadAssetAtPath<EvolutionTable>(EvolutionPath);
+        }
 
         public static MetaTreeTable LoadOrCreateMetaTree()
         {
@@ -166,6 +190,21 @@ namespace Game.EditorTools
                 if (region.HasOwnGround || (region.streetRows != null && region.streetRows.Length > 0)) return true;
             return false;
         }
+
+        private static bool UsesForestProps(WorldTuning tuning)
+        {
+            foreach (WorldTuning.Region region in tuning.regions)
+                if (region.prefabFolder == ForestPropSetup.PrefabFolder) return true;
+            return false;
+        }
+
+        private static bool UsesCliffs(WorldTuning tuning)
+        {
+            foreach (WorldTuning.Region region in tuning.regions)
+                if (region.cliffs != null && region.cliffs.Length > 0 && region.cliffFolder == ForestCliffSetup.PrefabFolder) return true;
+            return false;
+        }
+
 
         /// <summary>기본 Procedural 하늘을 복사한 월드 하늘. 매번 기본값에서 다시 맞춰 여러 번 실행해도 같다.</summary>
         private static Material WorldSky(float exposure)
@@ -909,6 +948,8 @@ namespace Game.EditorTools
             public readonly List<Footprint> Taken = new List<Footprint>();
             public readonly Dictionary<string, GameObject> Prefabs = new Dictionary<string, GameObject>();
             public readonly SortedDictionary<string, int> Counts = new SortedDictionary<string, int>();
+            /// <summary>Taken 앞쪽의 입구 건물 · 관문 벽 자리 수(그 뒤 = 비운 자리 · 나무 · 소품).</summary>
+            public int SiteReserveCount;
             public int Placed;
 
             public GameObject Prefab(string id)
@@ -920,7 +961,7 @@ namespace Game.EditorTools
                 return prefab;
             }
 
-            public void Place(GameObject prefab, Transform parent, Vector2 position, float yaw, Footprint footprint)
+            public GameObject Place(GameObject prefab, Transform parent, Vector2 position, float yaw, Footprint footprint)
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
                 instance.transform.SetPositionAndRotation(new Vector3(position.x, Ground.HeightAt(position.x, position.y), position.y), Quaternion.Euler(0f, yaw, 0f));
@@ -929,21 +970,24 @@ namespace Game.EditorTools
                 instance.name = $"{prefab.name}_{n}";
                 Taken.Add(footprint);
                 Placed++;
+                return instance;
             }
         }
 
         /// <returns>놓은 프리팹 수(모든 지역)</returns>
-        private static int BuildRegionLayouts(WorldTuning tuning, WorldRoute route, Ground ground, Transform parent)
+        private static int BuildRegionLayouts(WorldTuning tuning, WorldRoute route, Ground ground, Transform parent, List<(Layout layout, Transform root, int index)> built)
         {
             int total = 0;
             for (int i = 0; i < tuning.regions.Length; i++)
             {
                 WorldTuning.Region region = tuning.regions[i];
-                int pieces = (region.streetRows?.Length ?? 0) + (region.props?.Length ?? 0) + (region.gateProps?.Length ?? 0) + (region.endProps?.Length ?? 0);
+                int pieces = (region.streetRows?.Length ?? 0) + (region.props?.Length ?? 0) + (region.gateProps?.Length ?? 0) + (region.endProps?.Length ?? 0)
+                    + (region.landmarks?.Length ?? 0) + (region.groundCover?.Length ?? 0) + (region.cliffs?.Length ?? 0);
                 if (pieces == 0 && region.boundaryHalfWidth <= 0f) continue;
                 var root = new GameObject($"Region_{region.id}").transform;
                 root.SetParent(parent, false);
-                total += BuildRegion(tuning, route, ground, root, i);
+                total += BuildRegion(tuning, route, ground, root, i, parent.Find("Trees"), out Layout layout);
+                built.Add((layout, root, i));
             }
             return total;
         }
@@ -952,18 +996,22 @@ namespace Game.EditorTools
         /// 지역 하나의 배치(고정 시드 layoutSeed): 앞 관문 검문소(gateProps) → 지역 끝 막기(endProps) → 길가 건물 줄(streetRows, 길 양옆, 정면이 길) →
         /// 길 위 · 옆 소품(props, 길 가운데 clearLaneHalfWidth는 비움) → 경계 보이지 않는 벽. 먼저 놓인 것과 겹치면 건너뛴다.
         /// </summary>
-        private static int BuildRegion(WorldTuning tuning, WorldRoute route, Ground ground, Transform root, int index)
+        private static int BuildRegion(WorldTuning tuning, WorldRoute route, Ground ground, Transform root, int index, Transform trees, out Layout built)
         {
             WorldTuning.Region r = tuning.regions[index];
             float regionEnd = tuning.RegionEnd(index, route.Length);
             bool last = index == tuning.regions.Length - 1;
             var random = new System.Random(r.layoutSeed);
             var layout = new Layout { Region = r, Route = route, Ground = ground };
+            built = layout;
 
             ReserveSites(tuning, route, layout, r.startDistance, regionEnd);
+            layout.SiteReserveCount = layout.Taken.Count; // 여기까지 = 입구 건물 · 관문 벽(경계 바위는 cliffClearHalfWidth로 따로 비움)
+            if (r.siteClearRadius > 0f) ReserveClearings(tuning, route, layout, index, regionEnd, trees);
             int gate = tuning.GateBefore(index);
             if (gate >= 0 && r.gateProps != null && r.gateProps.Length > 0) PlaceFixed(layout, r.gateProps, tuning.GateDistance(gate), Group(root, "Checkpoint"));
             if (r.endProps != null && r.endProps.Length > 0) PlaceFixed(layout, r.endProps, regionEnd, Group(root, "RoadEnd"));
+            if (r.landmarks != null && r.landmarks.Length > 0) PlaceLandmarks(layout, r.landmarks, Group(root, "Landmarks"));
 
             float from = r.startDistance + r.layoutMargin.x;
             float to = regionEnd - r.layoutMargin.y;
@@ -1031,7 +1079,8 @@ namespace Game.EditorTools
                                 float yaw = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg + (flip ? 180f : 0f) + turn;
                                 (float px, float pz) = route.BesideAt(s, side * lateral);
                                 Footprint footprint = FootprintOf(new Vector2(px, pz), yaw, box);
-                                if (InnerOffset(footprint, route, s, side) >= r.clearLaneHalfWidth && !Overlaps(layout.Taken, footprint, 0.2f))
+                                if (InnerOffset(footprint, route, s, side) >= r.clearLaneHalfWidth && InsideValley(tuning, r, footprint, route, s, side)
+                                    && !Overlaps(layout.Taken, footprint, 0.2f))
                                     layout.Place(prefab, props, new Vector2(px, pz), yaw, footprint);
                                 else skipped++;
                             }
@@ -1041,11 +1090,15 @@ namespace Game.EditorTools
                 }
             }
 
+            int groundPlaced = 0;
+            if (r.groundCover != null && r.groundCover.Length > 0)
+                groundPlaced = PlaceGroundCover(tuning, layout, r, from, to, Group(root, "GroundCover"), ref skipped);
+
             if (r.boundaryHalfWidth > 0f) BuildRegionWalls(r, route, regionEnd, last, Group(root, "Boundary"));
 
             var summary = new System.Text.StringBuilder();
             foreach (KeyValuePair<string, int> pair in layout.Counts) summary.Append($" · {pair.Key} {pair.Value}");
-            Debug.Log($"[WorldSetup] {r.displayName}(길 {r.startDistance:0} ~ {regionEnd:0} m): 프리팹 {layout.Placed}개{summary} · 겹쳐서 건너뛴 자리 {skipped}");
+            Debug.Log($"[WorldSetup] {r.displayName}(길 {r.startDistance:0} ~ {regionEnd:0} m): 배치 {layout.Placed}개(바닥 장식 {groundPlaced} 포함){summary} · 겹쳐서 건너뛴 자리 {skipped}");
             return layout.Placed;
         }
 
@@ -1092,6 +1145,130 @@ namespace Game.EditorTools
             }
         }
 
+        /// <summary>
+        /// 지역 안 적 무리 · 던전 입구(+ 길에서 입구까지) · 길 시작 자리를 siteClearRadius로 비우고, 나무가 있는 지역이면 나무 줄기 자리도 차지한 자리로 둔다.
+        /// 난수는 쓰지 않는다(siteClearRadius가 0인 지역(도시)은 부르지 않아 그대로).
+        /// </summary>
+        private static void ReserveClearings(WorldTuning tuning, WorldRoute route, Layout layout, int index, float regionEnd, Transform trees)
+        {
+            WorldTuning.Region r = tuning.regions[index];
+            float radius = r.siteClearRadius;
+            void Square(float distance, float side, float half)
+            {
+                (float x, float z) = route.BesideAt(distance, side);
+                (float dx, float dz) = route.DirectionAt(distance);
+                layout.Taken.Add(new Footprint { Center = new Vector2(x, z), Right = new Vector2(dz, -dx), Forward = new Vector2(dx, dz), Half = new Vector2(half, half) });
+            }
+            foreach (WorldTuning.EncounterSite site in tuning.encounters)
+                if (site.routeDistance >= r.startDistance && site.routeDistance <= regionEnd) Square(site.routeDistance, site.sideOffset, radius);
+            if (index == 0) Square(6f, 0f, radius); // 길 시작(StartPoint)
+            foreach (WorldTuning.DungeonSite site in tuning.dungeons)
+            {
+                if (site.routeDistance < r.startDistance || site.routeDistance > regionEnd) continue;
+                // 입구 바위(11 m) 둘레 + 길에서 입구까지 다가가는 폭 14 m
+                Square(site.routeDistance, site.sideOffset, Mathf.Max(radius, 9f) + 3f);
+                (float dx, float dz) = route.DirectionAt(site.routeDistance);
+                float sign = Mathf.Sign(site.sideOffset);
+                (float mx, float mz) = route.BesideAt(site.routeDistance, site.sideOffset * 0.5f);
+                layout.Taken.Add(new Footprint
+                {
+                    Center = new Vector2(mx, mz), Right = new Vector2(dz, -dx) * sign, Forward = new Vector2(dx, dz),
+                    Half = new Vector2(Mathf.Abs(site.sideOffset) * 0.5f, 7f),
+                });
+            }
+            if (trees == null || r.treeDensity <= 0f) return;
+            foreach (Transform tree in trees)
+            {
+                float half = 0.7f * tree.localScale.x; // 줄기 둘레(나무 줄기 충돌보다 조금 넓게)
+                layout.Taken.Add(new Footprint { Center = new Vector2(tree.position.x, tree.position.z), Right = Vector2.right, Forward = Vector2.up, Half = new Vector2(half, half) });
+            }
+        }
+
+        /// <summary>길 거리 · 옆으로 정해 둔 소품(캠프 · 이정표 · 표지판). 겹침은 안 보고 차지한 자리로 남긴다.</summary>
+        private static void PlaceLandmarks(Layout layout, WorldTuning.RoadsideProp[] pieces, Transform parent)
+        {
+            foreach (WorldTuning.RoadsideProp piece in pieces)
+            {
+                GameObject prefab = layout.Prefab(piece.id);
+                if (prefab == null) continue;
+                (float x, float z) = layout.Route.BesideAt(piece.routeDistance, piece.side);
+                (float dx, float dz) = layout.Route.DirectionAt(piece.routeDistance);
+                float yaw = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg + piece.yaw;
+                var position = new Vector2(x, z);
+                layout.Place(prefab, parent, position, yaw, FootprintOfPrefab(position, yaw, prefab));
+            }
+        }
+
+        /// <summary>
+        /// 길가 바닥 장식(충돌 없음): 띠 넓이 × 밀도만큼 자리를 놓아 보고 길 · 비운 자리 · 소품 · 나무 · 골짜기 밖은 건너뛴다.
+        /// 난수는 따로(layoutSeed 기반)라 소품 자리를 바꾸지 않고, 자리마다 난수 5번(거리 · 옆 · 각도 · 종류 · 크기).
+        /// NavMesh는 물리 충돌로 굽어 이것들은 들어가지 않는다.
+        /// </summary>
+        private static int PlaceGroundCover(WorldTuning tuning, Layout layout, WorldTuning.Region r, float from, float to, Transform parent, ref int skipped)
+        {
+            var random = new System.Random(r.layoutSeed * 31 + 7);
+            int placed = 0;
+            foreach (WorldTuning.GroundScatter scatter in r.groundCover)
+            {
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    int attempts = Mathf.RoundToInt((to - from) * Mathf.Max(0f, scatter.side.y - scatter.side.x) * scatter.perSquareMeter);
+                    for (int i = 0; i < attempts; i++)
+                    {
+                        float s = Mathf.Lerp(from, to, (float)random.NextDouble());
+                        float lateral = Mathf.Lerp(scatter.side.x, scatter.side.y, (float)random.NextDouble());
+                        float yaw = (float)random.NextDouble() * 360f;
+                        string id = PickId(scatter.kinds, random.NextDouble());
+                        float scale = scatter.scale.y > 0f ? Mathf.Lerp(scatter.scale.x, scatter.scale.y, (float)random.NextDouble()) : 1f;
+                        GameObject prefab = id != null ? layout.Prefab(id) : null;
+                        if (prefab == null) continue;
+                        (float px, float pz) = layout.Route.BesideAt(s, side * lateral);
+                        var position = new Vector2(px, pz);
+                        Footprint footprint = FootprintOfPrefab(position, yaw, prefab);
+                        footprint.Half *= scale;
+                        if (InnerOffset(footprint, layout.Route, s, side) < r.clearLaneHalfWidth || !InsideValley(tuning, r, footprint, layout.Route, s, side)
+                            || Overlaps(layout.Taken, footprint, 0.05f))
+                        {
+                            skipped++;
+                            continue;
+                        }
+                        layout.Place(prefab, parent, position, yaw, footprint).transform.localScale = Vector3.one * scale;
+                        placed++;
+                    }
+                }
+            }
+            return placed;
+        }
+
+        /// <summary>기본 골짜기 지형(숲)이면 발자국이 골짜기 안(절벽에서 3 m 안쪽)인가. 길가 지형이 따로 있는 지역(도시)은 항상 참.</summary>
+        private static bool InsideValley(WorldTuning tuning, WorldTuning.Region r, Footprint footprint, WorldRoute route, float distance, float side)
+        {
+            if (r.HasOwnGround) return true;
+            (float cx, float cz) = route.PointAt(distance);
+            (float dx, float dz) = route.DirectionAt(distance);
+            var right = new Vector2(dz, -dx);
+            float outer = float.MinValue;
+            for (int k = 0; k < 4; k++) outer = Mathf.Max(outer, Vector2.Dot(footprint.Corner(k) - new Vector2(cx, cz), right) * side);
+            return outer <= tuning.ValleyHalfWidthAt(distance) - 3f;
+        }
+
+        /// <summary>발자국: 루트 BoxCollider(꺼 둔 것도 바닥 자리로 씀), 없으면 메시 경계(바닥 장식).</summary>
+        private static Footprint FootprintOfPrefab(Vector2 pivot, float yaw, GameObject prefab)
+        {
+            var box = prefab.GetComponent<BoxCollider>();
+            if (box != null) return FootprintOf(pivot, yaw, box);
+            var floorProp = new FloorTheme.Prop { prefab = prefab, scale = 1f };
+            Vector2 size = FloorTheme.Footprint(floorProp);
+            float a = yaw * Mathf.Deg2Rad;
+            return new Footprint
+            {
+                Center = pivot,
+                Right = new Vector2(Mathf.Cos(a), -Mathf.Sin(a)),
+                Forward = new Vector2(Mathf.Sin(a), Mathf.Cos(a)),
+                Half = size * 0.5f,
+            };
+        }
+
         /// <summary>길 거리 distance의 길 가운데를 기준으로(x = 오른쪽, y = 앞) 정해 둔 소품을 놓는다. 겹침은 안 보고 차지한 자리로 남긴다.</summary>
         private static void PlaceFixed(Layout layout, WorldTuning.PlacedProp[] pieces, float distance, Transform parent)
         {
@@ -1110,6 +1287,72 @@ namespace Game.EditorTools
                 layout.Place(prefab, parent, position, yaw, FootprintOf(position, yaw, box));
             }
         }
+
+        /// <summary>
+        /// 골짜기 경계 바위산(지역 줄 cliffs · layoutSeed, 자리는 <see cref="CliffLayout"/>). NavMesh를 굽은 뒤 부르고 묶음에 NavMeshModifier(굽기에서 빼기)를 붙여
+        /// 길 · NavMesh를 바꾸지 않는다. 나무 줄기 · 길가 소품 · 적 무리 · 입구 · 시작 자리(layout.Taken)는 비운다. 높이 = 발자국 아래 가장 낮은 땅(띄운 띠는 절벽 밑 땅 + lift) - 묻힘
+        /// (절벽 비탈에서도 길 쪽 아랫도리가 뜨지 않게, 뒷부분은 절벽에 묻힌다).
+        /// </summary>
+        private static int BuildCliffs(WorldTuning tuning, WorldRoute route, Layout layout, Transform root, int index)
+        {
+            WorldTuning.Region r = tuning.regions[index];
+            if (r.cliffs == null || r.cliffs.Length == 0 || r.HasOwnGround) return 0;
+            var prefabs = new Dictionary<string, GameObject>();
+            GameObject PrefabOf(string id)
+            {
+                if (prefabs.TryGetValue(id, out GameObject p)) return p;
+                p = AssetDatabase.LoadAssetAtPath<GameObject>($"{r.cliffFolder}/{id}.prefab");
+                if (p == null) Debug.LogError($"[WorldSetup] {r.displayName}: 경계 바위 프리팹이 없습니다: {r.cliffFolder}/{id}.prefab");
+                prefabs[id] = p;
+                return p;
+            }
+            (Vector2 center, Vector2 size)? FootprintOfId(string id)
+            {
+                GameObject p = PrefabOf(id);
+                BoxCollider box = p != null ? p.GetComponent<BoxCollider>() : null;
+                if (box == null) return null;
+                return (new Vector2(box.center.x, box.center.z), new Vector2(box.size.x, box.size.z));
+            }
+            var keepOut = new List<CliffLayout.Box>();
+            for (int i = layout.SiteReserveCount; i < layout.Taken.Count; i++)
+            {
+                Footprint f = layout.Taken[i];
+                keepOut.Add(new CliffLayout.Box { Center = f.Center, Right = f.Right, Forward = f.Forward, Half = f.Half });
+            }
+            CliffLayout.Result plan = CliffLayout.Plan(tuning, route, index, FootprintOfId, keepOut);
+
+            Transform group = Group(root, "Cliffs");
+            var modifier = group.gameObject.AddComponent<NavMeshModifier>();
+            modifier.ignoreFromBuild = true;
+            var counts = new SortedDictionary<string, int>();
+            var bands = new int[r.cliffs.Length];
+            foreach (CliffLayout.Piece piece in plan.Pieces)
+            {
+                GameObject prefab = PrefabOf(piece.id);
+                float ground = float.MaxValue;
+                foreach (Vector2 p in piece.footprint.Samples()) ground = Mathf.Min(ground, layout.Ground.HeightAt(p.x, p.y));
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, group);
+                Quaternion rotation = Quaternion.Euler(0f, piece.yaw, 0f);
+                // 띄운 띠(아래 띠 뒤에 쌓음): 절벽 밑 땅 + lift. 발자국 아래 땅보다 낮게는 안 놓는다
+                float foot = layout.Ground.HeightAt(piece.edge.x, piece.edge.y);
+                float baseY = (piece.lift > 0f ? Mathf.Max(ground, foot + piece.lift) : ground) - piece.sink;
+                instance.transform.SetPositionAndRotation(new Vector3(piece.position.x, baseY, piece.position.y), rotation);
+                instance.transform.localScale = Vector3.one * piece.scale;
+                // 기울기는 모양(Model)만 — 충돌 기둥은 곧게 두어 위쪽이 골짜기로 기울어 들어오지 않게
+                Transform model = instance.transform.Find("Model");
+                if (model != null && (piece.tiltX != 0f || piece.tiltZ != 0f)) model.localRotation = Quaternion.Euler(piece.tiltX, 0f, piece.tiltZ) * model.localRotation;
+                counts.TryGetValue(prefab.name, out int n);
+                counts[prefab.name] = n + 1;
+                instance.name = $"{r.cliffs[piece.band].name}_{prefab.name}_{n}";
+                bands[piece.band]++;
+            }
+            var summary = new System.Text.StringBuilder();
+            for (int b = 0; b < bands.Length; b++) summary.Append($" · {r.cliffs[b].name} {bands[b]}");
+            foreach (KeyValuePair<string, int> pair in counts) summary.Append($" · {pair.Key} {pair.Value}");
+            Debug.Log($"[WorldSetup] {r.displayName} 경계 바위산 {plan.Pieces.Count}개{summary} · 밀어 놓은 것 {plan.Pushed} · 건너뛴 자리 {plan.Skipped}");
+            return plan.Pieces.Count;
+        }
+
 
         /// <summary>
         /// 지역 경계 보이지 않는 벽: 길 양옆 boundaryHalfWidth에 20 m 조각으로(길을 따라 꺾임), 마지막 지역이면 길 끝을 가로지르는 벽.

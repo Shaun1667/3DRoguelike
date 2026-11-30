@@ -29,6 +29,7 @@ Shader "Game/Fur Shell"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Assets/Game/Art/Shaders/GameWind.hlsl" // 전역 바람 방향 · 세기 · 돌풍(숲 풀 · 나무와 같은 값)
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
@@ -69,13 +70,16 @@ Shader "Game/Fur Shell"
             float fogFactor : TEXCOORD4;
         };
 
-        // 월드 공간에서 노멀 방향으로 밀고, 끝으로 갈수록(h²) 중력 · 바람으로 휜다
+        // 월드 공간에서 노멀 방향으로 밀고, 끝으로 갈수록(h²) 중력 · 바람으로 휜다.
+        // 바람 = 털끝 잔흔들림 + 전역 바람(GameWind.hlsl) 쪽으로 눕기(세기 + 돌풍). 전역 값이 없으면(세기 0) 예전과 같다.
         float3 FurDisplace(float3 positionWS, float3 normalWS, float h, float lengthScale)
         {
             float len = _FurLength * lengthScale;
             float bend = h * h * len;
             float t = _Time.y * _WindSpeed;
             float3 wind = float3(sin(t + positionWS.x * 7.0 + positionWS.y * 3.0), 0.0, cos(t * 0.83 + positionWS.z * 6.0 + positionWS.y * 2.0));
+            float lean = _GameWindDirection.w + GameWindGustAt(positionWS.xz);
+            wind += float3(_GameWindDirection.x, 0.0, _GameWindDirection.z) * (lean * (0.6 + 0.4 * sin(t * 0.9 + positionWS.x * 5.0)));
             return positionWS + normalWS * (len * h) + float3(0.0, -_Gravity * bend, 0.0) + wind * (_WindStrength * bend);
         }
 

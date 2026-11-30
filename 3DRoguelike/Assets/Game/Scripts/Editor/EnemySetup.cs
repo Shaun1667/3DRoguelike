@@ -23,15 +23,40 @@ namespace Game.EditorTools
         private const string ArtFolder = "Assets/Game/Art/Enemies";
         private const string WarningMaterialPath = "Assets/Game/Art/Warning.mat";
 
-        /// <summary>종마다 임시 모양: 색, Mutant(폭 · 몸 높이 · 길이), E 개체(지름 · 키). 새 종 = 한 줄.</summary>
-        private static readonly (EnemySpecies species, Color color, Vector3 mutant, Vector2 evolved)[] Looks =
+        /// <summary>
+        /// 종마다 임시 모양 · 충돌 크기: 색, Mutant(폭 · 몸 높이 · 길이), E 개체(지름 · 키), ① 동물(폭 · 몸 높이 · 길이 — 길이 = Models 표의 동물 크기). 새 종 = 한 줄.
+        /// 새 종(3-12)은 ② · ③ 모델이 없어 Mutant · E 칸은 도형 대비용.
+        /// </summary>
+        private static readonly (EnemySpecies species, Color color, Vector3 mutant, Vector2 evolved, Vector3 animal)[] Looks =
         {
-            (EnemySpecies.Badger, new Color(0.33f, 0.33f, 0.36f), new Vector3(0.6f, 0.45f, 1.2f), new Vector2(0.7f, 1.7f)),
-            (EnemySpecies.Boar, new Color(0.42f, 0.28f, 0.18f), new Vector3(1.0f, 0.8f, 1.9f), new Vector2(1.1f, 2.1f)),
-            (EnemySpecies.Hare, new Color(0.72f, 0.62f, 0.48f), new Vector3(0.35f, 0.35f, 0.7f), new Vector2(0.45f, 1.1f)),
-            (EnemySpecies.Toad, new Color(0.32f, 0.48f, 0.22f), new Vector3(1.0f, 0.45f, 0.9f), new Vector2(0.9f, 1.4f)),
-            (EnemySpecies.RaccoonDog, new Color(0.40f, 0.34f, 0.28f), new Vector3(0.55f, 0.45f, 1.0f), new Vector2(0.6f, 1.3f)),
-            (EnemySpecies.Fox, new Color(0.78f, 0.42f, 0.18f), new Vector3(0.45f, 0.5f, 1.3f), new Vector2(0.7f, 1.7f)),
+            (EnemySpecies.Badger, new Color(0.33f, 0.33f, 0.36f), new Vector3(0.6f, 0.45f, 1.2f), new Vector2(0.7f, 1.7f), new Vector3(0.5f, 0.4f, 0.95f)),
+            (EnemySpecies.Boar, new Color(0.42f, 0.28f, 0.18f), new Vector3(1.0f, 0.8f, 1.9f), new Vector2(1.1f, 2.1f), new Vector3(0.75f, 0.7f, 1.6f)),
+            (EnemySpecies.Hare, new Color(0.72f, 0.62f, 0.48f), new Vector3(0.35f, 0.35f, 0.7f), new Vector2(0.45f, 1.1f), new Vector3(0.35f, 0.35f, 0.7f)),
+            (EnemySpecies.Toad, new Color(0.32f, 0.48f, 0.22f), new Vector3(1.0f, 0.45f, 0.9f), new Vector2(0.9f, 1.4f), new Vector3(0.45f, 0.3f, 0.6f)),
+            (EnemySpecies.RaccoonDog, new Color(0.40f, 0.34f, 0.28f), new Vector3(0.55f, 0.45f, 1.0f), new Vector2(0.6f, 1.3f), new Vector3(0.4f, 0.42f, 0.8f)),
+            (EnemySpecies.Fox, new Color(0.78f, 0.42f, 0.18f), new Vector3(0.45f, 0.5f, 1.3f), new Vector2(0.7f, 1.7f), new Vector3(0.45f, 0.5f, 1.1f)),
+            (EnemySpecies.Wolf, new Color(0.45f, 0.45f, 0.47f), new Vector3(0.55f, 0.6f, 1.5f), new Vector2(0.7f, 1.8f), new Vector3(0.55f, 0.6f, 1.5f)),
+            (EnemySpecies.LeopardCat, new Color(0.62f, 0.52f, 0.36f), new Vector3(0.32f, 0.38f, 0.85f), new Vector2(0.5f, 1.3f), new Vector3(0.32f, 0.38f, 0.85f)),
+            (EnemySpecies.Marten, new Color(0.52f, 0.36f, 0.2f), new Vector3(0.28f, 0.26f, 0.75f), new Vector2(0.45f, 1.1f), new Vector3(0.28f, 0.26f, 0.75f)),
+            (EnemySpecies.Goral, new Color(0.55f, 0.52f, 0.46f), new Vector3(0.5f, 0.7f, 1.4f), new Vector2(0.8f, 1.9f), new Vector3(0.5f, 0.7f, 1.4f)),
+            (EnemySpecies.Tiger, new Color(0.85f, 0.5f, 0.15f), new Vector3(0.9f, 0.85f, 2.4f), new Vector2(1.1f, 2.2f), new Vector3(0.9f, 0.85f, 2.4f)),
+            (EnemySpecies.Bear, new Color(0.12f, 0.11f, 0.11f), new Vector3(0.85f, 0.75f, 1.5f), new Vector2(1.1f, 2.1f), new Vector3(0.85f, 0.75f, 1.5f)),
+            (EnemySpecies.Otter, new Color(0.38f, 0.28f, 0.2f), new Vector3(0.45f, 0.33f, 0.95f), new Vector2(0.6f, 1.3f), new Vector3(0.45f, 0.33f, 0.95f)),
+        };
+
+        /// <summary>
+        /// 새 종(3-12)의 ② Mutant · ③ E 개체는 아직 모델이 없어 같은 행동 기존 종의 프리팹으로 대신한다(구성 표의 mutantPrefab · evolvedPrefab 칸).
+        /// ② · ③ 모델이 생기면 이 줄을 지우고 종 빌드에 ② · ③를 더한다.
+        /// </summary>
+        internal static readonly (EnemySpecies species, EnemySpecies standIn)[] StandIns =
+        {
+            (EnemySpecies.Wolf, EnemySpecies.Badger),
+            (EnemySpecies.LeopardCat, EnemySpecies.Hare),
+            (EnemySpecies.Marten, EnemySpecies.Hare),
+            (EnemySpecies.Goral, EnemySpecies.Boar),
+            (EnemySpecies.Tiger, EnemySpecies.Boar),
+            (EnemySpecies.Bear, EnemySpecies.Boar),
+            (EnemySpecies.Otter, EnemySpecies.Toad),
         };
 
         /// <summary>E 개체 색을 이 색 쪽으로 조금 당겨 Mutant와 구별한다.</summary>
@@ -51,21 +76,37 @@ namespace Game.EditorTools
         /// 목표 크기: Mutant = 앞뒤(z) 길이(충돌 캡슐 길이와 같게), E 개체 = 키(충돌 캡슐 높이와 같게, 토끼는 귀만큼 더).
         /// 가져온 모델은 모두 +z가 앞이라 회전 보정은 0. 위치는 바닥 가운데를 발밑 피벗에 자동으로 맞춘 뒤 offset을 더한다.
         /// </summary>
-        private static readonly (EnemySpecies species, EnemyGrade grade, string file, float size, float yaw, Vector3 offset, string rigged, Vector2 feet)[] Models =
+        private static readonly (EnemySpecies species, EnemyGrade grade, string file, float size, float yaw, Vector3 offset, string rigged, Vector3 feet)[] Models =
         {
-            (EnemySpecies.Badger, EnemyGrade.Mutant, "Badger_Mutant", 1.38f, 0f, Vector3.zero, null, Vector2.zero),
-            (EnemySpecies.Boar, EnemyGrade.Mutant, "Boar_Mutant", 2.22f, 0f, Vector3.zero, null, Vector2.zero),
-            (EnemySpecies.Hare, EnemyGrade.Mutant, "Hare_Mutant", 0.84f, 0f, Vector3.zero, null, Vector2.zero),
-            (EnemySpecies.Toad, EnemyGrade.Mutant, "Toad_Mutant", 1.08f, 0f, Vector3.zero, null, Vector2.zero),
-            (EnemySpecies.Badger, EnemyGrade.Evolved, "Badger_E", 1.7f, 0f, Vector3.zero, null, Vector2.zero),
-            (EnemySpecies.Boar, EnemyGrade.Evolved, "Boar_E", 2.1f, 0f, Vector3.zero, null, Vector2.zero),
-            (EnemySpecies.Hare, EnemyGrade.Evolved, "Hare_E", 1.25f, 0f, Vector3.zero, null, Vector2.zero),
-            (EnemySpecies.Toad, EnemyGrade.Evolved, "Toad_E", 1.4f, 0f, Vector3.zero, null, Vector2.zero),
+            (EnemySpecies.Badger, EnemyGrade.Mutant, "Badger_Mutant", 1.38f, 0f, Vector3.zero, null, Vector3.zero),
+            (EnemySpecies.Boar, EnemyGrade.Mutant, "Boar_Mutant", 2.22f, 0f, Vector3.zero, null, Vector3.zero),
+            (EnemySpecies.Hare, EnemyGrade.Mutant, "Hare_Mutant", 0.84f, 0f, Vector3.zero, null, Vector3.zero),
+            (EnemySpecies.Toad, EnemyGrade.Mutant, "Toad_Mutant", 1.08f, 0f, Vector3.zero, null, Vector3.zero),
+            (EnemySpecies.Badger, EnemyGrade.Evolved, "Badger_E", 1.7f, 0f, Vector3.zero, null, Vector3.zero),
+            (EnemySpecies.Boar, EnemyGrade.Evolved, "Boar_E", 2.1f, 0f, Vector3.zero, null, Vector3.zero),
+            (EnemySpecies.Hare, EnemyGrade.Evolved, "Hare_E", 1.25f, 0f, Vector3.zero, null, Vector3.zero),
+            (EnemySpecies.Toad, EnemyGrade.Evolved, "Toad_E", 1.4f, 0f, Vector3.zero, null, Vector3.zero),
             // 도시(2026-11-27): 네 발 = Blender 리그(Jaw · 여우 꼬리 TailB 더함, 발 빠르기는 감독이 Blender에서 잰 값), E = VARCO 사람형 자동 리깅 원본(하이폴리, Humanoid)
-            (EnemySpecies.RaccoonDog, EnemyGrade.Mutant, "RaccoonDog_Mutant", 1.0f, 0f, Vector3.zero, ModelFolder + "/RaccoonDog_Mutant.fbx", new Vector2(0.38f, 1.5f)),
-            (EnemySpecies.Fox, EnemyGrade.Mutant, "Fox_Mutant", 1.3f, 0f, Vector3.zero, ModelFolder + "/Fox_Mutant.fbx", new Vector2(0.40f, 2.5f)),
-            (EnemySpecies.RaccoonDog, EnemyGrade.Evolved, "RaccoonDog_E", 1.3f, 0f, Vector3.zero, ModelFolder + "/VarcoRigE/RaccoonDog_E_VarcoRig.fbx", Vector2.zero),
-            (EnemySpecies.Fox, EnemyGrade.Evolved, "Fox_E", 1.7f, 0f, Vector3.zero, ModelFolder + "/VarcoRigE/Fox_E_VarcoRig.fbx", Vector2.zero),
+            (EnemySpecies.RaccoonDog, EnemyGrade.Mutant, "RaccoonDog_Mutant", 1.0f, 0f, Vector3.zero, ModelFolder + "/RaccoonDog_Mutant.fbx", new Vector3(0.38f, 1.5f, 0f)),
+            (EnemySpecies.Fox, EnemyGrade.Mutant, "Fox_Mutant", 1.3f, 0f, Vector3.zero, ModelFolder + "/Fox_Mutant.fbx", new Vector3(0.40f, 2.5f, 0f)),
+            (EnemySpecies.RaccoonDog, EnemyGrade.Evolved, "RaccoonDog_E", 1.3f, 0f, Vector3.zero, ModelFolder + "/VarcoRigE/RaccoonDog_E_VarcoRig.fbx", Vector3.zero),
+            (EnemySpecies.Fox, EnemyGrade.Evolved, "Fox_E", 1.7f, 0f, Vector3.zero, ModelFolder + "/VarcoRigE/Fox_E_VarcoRig.fbx", Vector3.zero),
+            // 3-12 ① 동물 13종(2026-11-30): Blender 리그(Generic, 앞 -Y = Fox_Mutant와 같음) · Animal/{file}.fbx + @동작, 발 빠르기 = 감독이 Blender에서 잰 값((걷기 · 달리기 · 돌진, 원본 크기 m/s)).
+            // 2026-11-30 감독이 발 미끄럼 6종(담비 · 두꺼비 · 너구리 · 수달 · 멧토끼 · 삵) Run을 다시 구움 → 달리기 발 빠르기도 새 값.
+            // 크기(앞뒤 길이 m)는 정한 것(Claude, 확인 필요): ②보다 작게, 호랑이는 크게, 곰은 숲 보스(4.5 m)와 헷갈리지 않게 작게
+            (EnemySpecies.Badger, EnemyGrade.Animal, "Badger_Animal", 0.95f, 0f, Vector3.zero, null, new Vector3(0.19f, 0.99f, 0f)),
+            (EnemySpecies.Wolf, EnemyGrade.Animal, "Wolf_Animal", 1.5f, 0f, Vector3.zero, null, new Vector3(0.44f, 2.46f, 0f)),
+            (EnemySpecies.Fox, EnemyGrade.Animal, "Fox_Animal", 1.1f, 0f, Vector3.zero, null, new Vector3(0.34f, 1.52f, 0f)),
+            (EnemySpecies.RaccoonDog, EnemyGrade.Animal, "RaccoonDog_Animal", 0.8f, 0f, Vector3.zero, null, new Vector3(0.16f, 2.44f, 0f)),
+            (EnemySpecies.Hare, EnemyGrade.Animal, "Hare_Animal", 0.7f, 0f, Vector3.zero, null, new Vector3(0.25f, 3.31f, 0f)),
+            (EnemySpecies.LeopardCat, EnemyGrade.Animal, "LeopardCat_Animal", 0.85f, 0f, Vector3.zero, null, new Vector3(0.34f, 4.37f, 0f)),
+            (EnemySpecies.Marten, EnemyGrade.Animal, "Marten_Animal", 0.75f, 0f, Vector3.zero, null, new Vector3(0.13f, 4.11f, 0f)),
+            (EnemySpecies.Boar, EnemyGrade.Animal, "Boar_Animal", 1.6f, 0f, Vector3.zero, null, new Vector3(0.39f, 1.81f, 3.06f)),
+            (EnemySpecies.Goral, EnemyGrade.Animal, "Goral_Animal", 1.4f, 0f, Vector3.zero, null, new Vector3(0.50f, 2.29f, 3.66f)),
+            (EnemySpecies.Tiger, EnemyGrade.Animal, "Tiger_Animal", 2.4f, 0f, Vector3.zero, null, new Vector3(0.77f, 4.32f, 5.29f)),
+            (EnemySpecies.Bear, EnemyGrade.Animal, "Bear_Animal", 1.5f, 0f, Vector3.zero, null, new Vector3(0.54f, 2.59f, 3.55f)),
+            (EnemySpecies.Toad, EnemyGrade.Animal, "Toad_Animal", 0.6f, 0f, Vector3.zero, null, new Vector3(0.03f, 0.92f, 0f)),
+            (EnemySpecies.Otter, EnemyGrade.Animal, "Otter_Animal", 0.95f, 0f, Vector3.zero, null, new Vector3(0.11f, 2.79f, 0f)),
         };
 
         private struct Built
@@ -96,6 +137,14 @@ namespace Game.EditorTools
             var toad = LoadOrCreate<ToadTuning>("ToadTuning");
             var raccoon = LoadOrCreate<RaccoonDogTuning>("RaccoonDogTuning");
             var fox = LoadOrCreate<FoxTuning>("FoxTuning");
+            // 3-12 ① 동물 새 종: 행동은 기존 종의 수치 클래스 · 행동 클래스를 쓴다(값은 처음 만들 때만 넣고 덮어쓰지 않는다)
+            var wolf = LoadOrCreate<BadgerTuning>("WolfTuning", EnemyAnimalTunings.Wolf);
+            var leopardCat = LoadOrCreate<HareTuning>("LeopardCatTuning", EnemyAnimalTunings.LeopardCat);
+            var marten = LoadOrCreate<HareTuning>("MartenTuning", EnemyAnimalTunings.Marten);
+            var goral = LoadOrCreate<BoarTuning>("GoralTuning", EnemyAnimalTunings.Goral);
+            var tiger = LoadOrCreate<BoarTuning>("TigerTuning", EnemyAnimalTunings.Tiger);
+            var bear = LoadOrCreate<BoarTuning>("BearTuning", EnemyAnimalTunings.Bear);
+            var otter = LoadOrCreate<ToadTuning>("OtterTuning", EnemyAnimalTunings.Otter);
             // E 개체 동작: 표의 구간대로 클립 자르기(수치 에셋의 시간에 맞춘 컨트롤러는 모델을 넣을 때 만든다)
             EnemyAnimationSetup.ImportClips((EnemySpecies.Badger, badger), (EnemySpecies.Boar, boar), (EnemySpecies.Hare, hare), (EnemySpecies.Toad, toad),
                 (EnemySpecies.RaccoonDog, raccoon), (EnemySpecies.Fox, fox));
@@ -104,18 +153,31 @@ namespace Game.EditorTools
 
             EnemyRoster roster = LoadOrCreateRoster();
             AddMissingSpecies(roster);
-            foreach (EnemyGrade grade in new[] { EnemyGrade.Mutant, EnemyGrade.Evolved })
+            foreach (EnemyGrade grade in new[] { EnemyGrade.Mutant, EnemyGrade.Evolved, EnemyGrade.Animal })
             {
-                SetPrefab(roster, EnemySpecies.Badger, grade, BuildBadger(badger, grade, warning));
-                SetPrefab(roster, EnemySpecies.Boar, grade, BuildBoar(boar, grade, warning, stun));
-                SetPrefab(roster, EnemySpecies.Hare, grade, BuildHare(hare, grade, warning));
-                SetPrefab(roster, EnemySpecies.Toad, grade, BuildToad(toad, grade, warning, spit, puddle));
+                SetPrefab(roster, EnemySpecies.Badger, grade, BuildBadger(EnemySpecies.Badger, badger, grade, warning));
+                SetPrefab(roster, EnemySpecies.Boar, grade, BuildBoar(EnemySpecies.Boar, boar, grade, warning, stun));
+                SetPrefab(roster, EnemySpecies.Hare, grade, BuildHare(EnemySpecies.Hare, hare, grade, warning));
+                SetPrefab(roster, EnemySpecies.Toad, grade, BuildToad(EnemySpecies.Toad, toad, grade, warning, spit, puddle));
                 SetPrefab(roster, EnemySpecies.RaccoonDog, grade, BuildRaccoonDog(raccoon, grade, warning));
                 SetPrefab(roster, EnemySpecies.Fox, grade, BuildFox(fox, grade, warning));
             }
+            // 새 종: ① 동물만 모델이 있다. ② · ③는 StandIns(같은 행동 기존 종)의 프리팹
+            SetPrefab(roster, EnemySpecies.Wolf, EnemyGrade.Animal, BuildBadger(EnemySpecies.Wolf, wolf, EnemyGrade.Animal, warning));
+            SetPrefab(roster, EnemySpecies.LeopardCat, EnemyGrade.Animal, BuildHare(EnemySpecies.LeopardCat, leopardCat, EnemyGrade.Animal, warning));
+            SetPrefab(roster, EnemySpecies.Marten, EnemyGrade.Animal, BuildHare(EnemySpecies.Marten, marten, EnemyGrade.Animal, warning));
+            SetPrefab(roster, EnemySpecies.Goral, EnemyGrade.Animal, BuildBoar(EnemySpecies.Goral, goral, EnemyGrade.Animal, warning, stun));
+            SetPrefab(roster, EnemySpecies.Tiger, EnemyGrade.Animal, BuildBoar(EnemySpecies.Tiger, tiger, EnemyGrade.Animal, warning, stun));
+            SetPrefab(roster, EnemySpecies.Bear, EnemyGrade.Animal, BuildBoar(EnemySpecies.Bear, bear, EnemyGrade.Animal, warning, stun));
+            SetPrefab(roster, EnemySpecies.Otter, EnemyGrade.Animal, BuildToad(EnemySpecies.Otter, otter, EnemyGrade.Animal, warning, spit, puddle));
+            foreach ((EnemySpecies species, EnemySpecies standIn) in StandIns)
+            {
+                SetPrefab(roster, species, EnemyGrade.Mutant, LoadPrefab(standIn, EnemyGrade.Mutant));
+                SetPrefab(roster, species, EnemyGrade.Evolved, LoadPrefab(standIn, EnemyGrade.Evolved));
+            }
             EditorUtility.SetDirty(roster);
             AssetDatabase.SaveAssets();
-            Debug.Log("[EnemySetup] 적 6종(숲 4 · 도시 2) 프리팹 12개 · 구성 표: " + RosterPath);
+            Debug.Log("[EnemySetup] 적 13종(기존 6종 ①②③ + 새 7종 ①, ② · ③는 같은 행동 기존 종으로 대신) 프리팹 25개 · 구성 표: " + RosterPath);
             return roster;
         }
 
@@ -126,14 +188,14 @@ namespace Game.EditorTools
 
         private static string PathFor(EnemySpecies species, EnemyGrade grade)
         {
-            return $"{PrefabFolder}/{species}_{(grade == EnemyGrade.Evolved ? "E" : "Mutant")}.prefab";
+            return $"{PrefabFolder}/{species}_{EnemyRoster.GradeLabel(grade)}.prefab";
         }
 
         // ---------- 종마다 ----------
 
-        private static GameObject BuildBadger(BadgerTuning tuning, EnemyGrade grade, Material warning)
+        private static GameObject BuildBadger(EnemySpecies species, BadgerTuning tuning, EnemyGrade grade, Material warning)
         {
-            Built built = BuildShape(EnemySpecies.Badger, grade, tuning);
+            Built built = BuildShape(species, grade, tuning);
             float halfAngle = Mathf.Min(tuning.hitAngle, 180f) * 0.5f * Mathf.Deg2Rad;
             float width = 2f * tuning.hitRange * Mathf.Sin(halfAngle);
             GameObject attack = TestRoomSetup.FlatMarker(built.root.transform, "AttackWarning", PrimitiveType.Cube,
@@ -142,12 +204,12 @@ namespace Game.EditorTools
             SerializedObject fields = Wire<Badger>(built, grade, tuning, warning);
             fields.FindProperty("attackWarning").objectReferenceValue = attack;
             fields.ApplyModifiedPropertiesWithoutUndo();
-            return Save(built, EnemySpecies.Badger, grade);
+            return Save(built, species, grade);
         }
 
-        private static GameObject BuildBoar(BoarTuning tuning, EnemyGrade grade, Material warning, Material stun)
+        private static GameObject BuildBoar(EnemySpecies species, BoarTuning tuning, EnemyGrade grade, Material warning, Material stun)
         {
-            Built built = BuildShape(EnemySpecies.Boar, grade, tuning);
+            Built built = BuildShape(species, grade, tuning);
             Transform root = built.root.transform;
             GameObject lane = TestRoomSetup.FlatMarker(root, "LaneWarning", PrimitiveType.Cube,
                 new Vector3(0f, 0f, tuning.chargeDistance * 0.5f), new Vector3(tuning.hitRadius * 2f, 0.005f, tuning.chargeDistance), warning);
@@ -170,24 +232,24 @@ namespace Game.EditorTools
             fields.FindProperty("slamWarning").objectReferenceValue = slam;
             fields.FindProperty("stunMark").objectReferenceValue = mark;
             fields.ApplyModifiedPropertiesWithoutUndo();
-            return Save(built, EnemySpecies.Boar, grade);
+            return Save(built, species, grade);
         }
 
-        private static GameObject BuildHare(HareTuning tuning, EnemyGrade grade, Material warning)
+        private static GameObject BuildHare(EnemySpecies species, HareTuning tuning, EnemyGrade grade, Material warning)
         {
-            Built built = BuildShape(EnemySpecies.Hare, grade, tuning);
+            Built built = BuildShape(species, grade, tuning);
             GameObject landing = TestRoomSetup.FlatMarker(built.root.transform, "LandingWarning", PrimitiveType.Cylinder,
                 Vector3.zero, new Vector3(1f, 0.005f, 1f), warning);
 
             SerializedObject fields = Wire<Hare>(built, grade, tuning, warning);
             fields.FindProperty("landingWarning").objectReferenceValue = landing;
             fields.ApplyModifiedPropertiesWithoutUndo();
-            return Save(built, EnemySpecies.Hare, grade);
+            return Save(built, species, grade);
         }
 
-        private static GameObject BuildToad(ToadTuning tuning, EnemyGrade grade, Material warning, ToadSpit spit, PoisonPuddle puddle)
+        private static GameObject BuildToad(EnemySpecies species, ToadTuning tuning, EnemyGrade grade, Material warning, ToadSpit spit, PoisonPuddle puddle)
         {
-            Built built = BuildShape(EnemySpecies.Toad, grade, tuning);
+            Built built = BuildShape(species, grade, tuning);
             Transform root = built.root.transform;
             int count = Mathf.Max(1, tuning.fanShots);
             var targets = new GameObject[count];
@@ -213,7 +275,7 @@ namespace Game.EditorTools
             array.arraySize = count;
             for (int i = 0; i < count; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = targets[i];
             fields.ApplyModifiedPropertiesWithoutUndo();
-            return Save(built, EnemySpecies.Toad, grade);
+            return Save(built, species, grade);
         }
 
         private static GameObject BuildRaccoonDog(RaccoonDogTuning tuning, EnemyGrade grade, Material warning)
@@ -268,9 +330,10 @@ namespace Game.EditorTools
         /// <summary>뿌리(충돌 · NavMeshAgent) + Body(VARCO 모델, 없으면 임시 도형) + 나타나기 예고. 피벗은 발밑, 앞은 +z.</summary>
         private static Built BuildShape(EnemySpecies species, EnemyGrade grade, EnemyTuning tuning)
         {
-            var (_, color, mutant, evolved) = LookOf(species);
+            var (_, color, mutantLook, evolved, animalLook) = LookOf(species);
+            Vector3 mutant = grade == EnemyGrade.Animal ? animalLook : mutantLook;
             bool upright = grade == EnemyGrade.Evolved;
-            string label = upright ? "E" : "Mutant";
+            string label = EnemyRoster.GradeLabel(grade);
 
             var root = new GameObject($"{species}_{label}");
             var body = new GameObject("Body");
@@ -361,6 +424,14 @@ namespace Game.EditorTools
             int index = System.Array.FindIndex(Models, m => m.species == species && m.grade == grade);
             if (index < 0) return false;
             var entry = Models[index];
+            if (grade == EnemyGrade.Animal)
+            {
+                // ① 동물: Animal 폴더의 리그 + 동작(정적 모델 대신은 없다 — 없으면 도형)
+                Material animalSkin = LoadModelMaterial(entry.file, EnemyAnimationSetup.AnimalFolder, keepGivenMetallic: true);
+                if (animalSkin != null && EnemyAnimationSetup.TryBuildAnimal(species, entry.file, entry.feet, entry.size, entry.yaw, entry.offset, animalSkin, tuning, body, out rig)) return true;
+                rig = default;
+                return false;
+            }
             if (grade == EnemyGrade.Evolved)
             {
                 // 두 발: 리깅 모델 + 동작(같은 텍스처 · 재질). 리깅 파일이 없으면 아래 정적 모델로
@@ -409,9 +480,13 @@ namespace Game.EditorTools
         }
 
         /// <summary>모델 재질(URP Lit: 알베도 · 노멀 · ORM에서 만든 금속/매끄러움, HitFlash용 발광 켬). 텍스처가 없으면 null.</summary>
-        private static Material LoadModelMaterial(string file)
+        private static Material LoadModelMaterial(string file) => LoadModelMaterial(file, ModelFolder, keepGivenMetallic: false);
+
+        /// <param name="folder">{file}_tex가 있는 폴더(① 동물 = Animal)</param>
+        /// <param name="keepGivenMetallic">금속/매끄러움 맵이 이미 있으면(① 동물은 감독이 넣어 둠) 그것을 쓰고 다시 만들지 않는다</param>
+        private static Material LoadModelMaterial(string file, string folder, bool keepGivenMetallic)
         {
-            string textureFolder = $"{ModelFolder}/{file}_tex";
+            string textureFolder = $"{folder}/{file}_tex";
             string albedoPath = $"{textureFolder}/{file}_0_Image_0.png";
             string ormPath = $"{textureFolder}/{file}_1_Image_1.png";
             string normalPath = $"{textureFolder}/{file}_2_Image_2.png";
@@ -422,8 +497,10 @@ namespace Game.EditorTools
             Texture2D normalMap = VillageHouseArt.ConfigureTexture(normalPath, srgb: false, ModelDetailSize, normal: true);
             // ORM 원본(선형)은 금속 맵을 만드는 데만 쓴다(재질에는 안 들어간다) — 작게 가져온다
             VillageHouseArt.ConfigureTexture(ormPath, srgb: false, 256, normal: false);
-            Texture2D metallic = VillageHouseArt.MetallicSmoothness(ormPath, $"{textureFolder}/{file}_MetallicSmoothness.png",
-                ModelMetallicScale, ModelSmoothnessScale, ModelDetailSize);
+            string metallicPath = $"{textureFolder}/{file}_MetallicSmoothness.png";
+            Texture2D metallic = keepGivenMetallic && AssetImporter.GetAtPath(metallicPath) != null
+                ? VillageHouseArt.ConfigureTexture(metallicPath, srgb: false, ModelDetailSize, normal: false, keepAlpha: true)
+                : VillageHouseArt.MetallicSmoothness(ormPath, metallicPath, ModelMetallicScale, ModelSmoothnessScale, ModelDetailSize);
 
             string path = $"{ModelMaterialFolder}/{file}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -483,7 +560,7 @@ namespace Game.EditorTools
             return part;
         }
 
-        private static (EnemySpecies species, Color color, Vector3 mutant, Vector2 evolved) LookOf(EnemySpecies species)
+        private static (EnemySpecies species, Color color, Vector3 mutant, Vector2 evolved, Vector3 animal) LookOf(EnemySpecies species)
         {
             foreach (var look in Looks)
             {
@@ -498,13 +575,14 @@ namespace Game.EditorTools
             {
                 if (roster.species[i].species != species) continue;
                 if (grade == EnemyGrade.Evolved) roster.species[i].evolvedPrefab = prefab;
+                else if (grade == EnemyGrade.Animal) roster.species[i].animalPrefab = prefab;
                 else roster.species[i].mutantPrefab = prefab;
                 return;
             }
             Debug.LogWarning($"[EnemySetup] 구성 표에 {species} 줄이 없어 프리팹을 넣지 못했습니다.");
         }
 
-        private static T LoadOrCreate<T>(string name) where T : ScriptableObject
+        private static T LoadOrCreate<T>(string name, System.Action<T> init = null) where T : ScriptableObject
         {
             string path = $"{TuningFolder}/{name}.asset";
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -513,7 +591,9 @@ namespace Game.EditorTools
                 EditorUtility.SetDirty(asset); // 새로 생긴 필드를 파일에 남긴다
                 return asset;
             }
-            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<T>(), path);
+            var created = ScriptableObject.CreateInstance<T>();
+            init?.Invoke(created); // 처음 만들 때만(이후 값은 에셋이 기준)
+            AssetDatabase.CreateAsset(created, path);
             AssetDatabase.SaveAssets();
             return AssetDatabase.LoadAssetAtPath<T>(path);
         }

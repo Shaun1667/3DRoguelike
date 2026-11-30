@@ -240,7 +240,7 @@ namespace Game.Tests
             session.Stats.TakeReward(table[0]);
 
             RunSaveData data = RunSaveRules.Capture(session, 3f);
-            Assert.That(data.version, Is.EqualTo(2));
+            Assert.That(data.version, Is.EqualTo(RunSaveRules.FormatVersion), "형식 2에서 트리 노드 칸이 생김(3부터 레벨 칸도)");
             Assert.That(data.metaNodes, Is.EqualTo(new[] { "a", "b", "c", "h" }));
             RunSaveData read = JsonUtility.FromJson<RunSaveData>(JsonUtility.ToJson(data));
             Assert.That(RunSaveRules.TryRestore(read, table, 2, false, out RunSession back, out _, out string error, tree), Is.True, error);
@@ -253,7 +253,7 @@ namespace Game.Tests
 
             // 형식 1(3-6) 파일: 트리 노드 칸이 없다 → 빈 목록으로 읽는다
             var old = new RunSession(Seed, 2);
-            string v1 = JsonUtility.ToJson(RunSaveRules.Capture(old, 1f)).Replace("\"version\":2", "\"version\":1").Replace(",\"metaNodes\":[]", "");
+            string v1 = JsonUtility.ToJson(RunSaveRules.Capture(old, 1f)).Replace($"\"version\":{RunSaveRules.FormatVersion}", "\"version\":1").Replace(",\"metaNodes\":[]", "");
             Assert.That(v1, Does.Contain("\"version\":1").And.Not.Contain("metaNodes"));
             Assert.That(RunSaveRules.TryRestore(JsonUtility.FromJson<RunSaveData>(v1), table, 2, false, out RunSession fromV1, out _, out error), Is.True, error);
             Assert.That(fromV1.MetaNodes, Is.Empty);

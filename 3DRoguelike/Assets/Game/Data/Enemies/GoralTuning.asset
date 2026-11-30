@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ecdf0c9eec99c64cb788c1372315a60, type: 3}
+  m_Name: GoralTuning
+  m_EditorClassIdentifier: Game.Runtime::Game.BoarTuning
+  displayName: "\uC0B0\uC591 Mutant"
+  evolvedDisplayName: "\uC0B0\uC591 E \uAC1C\uCCB4"
+  maxHealth: 60
+  evolvedHealthMultiplier: 1.8
+  moveSpeed: 2.8
+  turnSpeed: 360
+  repathInterval: 0.2
+  spawnTime: 1
+  extraAttackEvery: 2
+  experience: 4
+  evolvedExperience: 7
+  animalDisplayName: "\uC0B0\uC591"
+  animalHealthMultiplier: 0.6
+  animalDamageMultiplier: 0.7
+  animalExperience: 3
+  windupLeanAngle: 25
+  strikeLeanAngle: 20
+  hitFlashTime: 0.08
+  corpseTime: 1
+  evolvedCorpseTime: 2.2
+  attackName: "\uBFD4 \uB4E4\uC774\uBC1B\uAE30"
+  chargeStartRange: 12
+  windupTime: 1.2
+  chargeSpeed: 10
+  chargeDistance: 14
+  hitRadius: 1.2
+  damage: 18
+  knockbackSpeed: 12
+  stunTime: 2
+  recoverTime: 1
+  slamName: "\uB0B4\uB824\uCC0D\uAE30"
+  slamWindupTime: 0.5
+  slamRadius: 3
+  slamDamage: 13
+  slamRecoverTime: 1.2

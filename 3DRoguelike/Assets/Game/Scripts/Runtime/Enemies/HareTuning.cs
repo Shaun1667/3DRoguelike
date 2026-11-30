@@ -11,6 +11,7 @@ namespace Game
             displayName = "멧토끼 Mutant";
             evolvedDisplayName = "멧토끼 E 개체";
             maxHealth = 12;
+            experience = 1; evolvedExperience = 2; // BALANCE 18
             moveSpeed = 4.2f;
             windupLeanAngle = 0f;
             strikeLeanAngle = 25f;

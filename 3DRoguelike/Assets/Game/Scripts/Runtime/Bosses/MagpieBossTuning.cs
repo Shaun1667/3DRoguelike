@@ -15,6 +15,7 @@ namespace Game
 
         public MagpieBossTuning()
         {
+            experience = 50; // BALANCE 18
             maxHealth = 500; // 2026-11-27 사용자 결정(예전 300) — 새 에셋을 만들 때만 쓰인다, 에셋 값이 우선
         }
 

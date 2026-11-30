@@ -24,6 +24,9 @@ namespace Game.Rules
         /// <summary>보스 패턴 순서 · 패턴 사이 대기 시간(층 번호 자리 = 던전 순서). 같은 시드면 같은 패턴 순서 — 전투(combat)와 따로.</summary>
         public static readonly RandomPurpose Boss = new RandomPurpose("boss");
 
+        /// <summary>레벨업 진화 선택지(층 번호 자리 = 오른 레벨). 맵 · 적 · 보상과 수열이 겹치지 않게 따로.</summary>
+        public static readonly RandomPurpose Evolution = new RandomPurpose("evolution");
+
         RandomPurpose(string key)
         {
             Key = key;

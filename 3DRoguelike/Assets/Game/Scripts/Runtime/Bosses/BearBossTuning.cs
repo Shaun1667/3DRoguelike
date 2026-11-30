@@ -21,6 +21,7 @@ namespace Game
             displayName = "반달가슴곰";
             enragedLabel = "격노";
             maxHealth = 350;
+            experience = 40; // BALANCE 18
             introTime = 2.5f;
             fightDelay = 0.8f;
             turnSpeed = 90f;

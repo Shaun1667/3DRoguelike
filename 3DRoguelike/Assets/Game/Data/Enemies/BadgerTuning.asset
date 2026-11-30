@@ -21,6 +21,12 @@ MonoBehaviour:
   repathInterval: 0.2
   spawnTime: 1
   extraAttackEvery: 2
+  experience: 2
+  evolvedExperience: 4
+  animalDisplayName: "\uC624\uC18C\uB9AC"
+  animalHealthMultiplier: 0.6
+  animalDamageMultiplier: 0.7
+  animalExperience: 2
   windupLeanAngle: 25
   strikeLeanAngle: 20
   hitFlashTime: 0.08

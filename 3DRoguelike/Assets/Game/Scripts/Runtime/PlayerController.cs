@@ -44,6 +44,8 @@ namespace Game
             sprintAction = InputSystem.actions.FindAction("Player/Sprint", throwIfNotFound: true);
             jumpAction = InputSystem.actions.FindAction("Player/Jump", throwIfNotFound: true);
             upgrades = GetComponent<PlayerUpgrades>();
+            // 바람(화면만): 전역 값 + 고라니 둘레 풀 눕히기
+            if (tuning != null && tuning.wind != null && GetComponent<PlayerWind>() == null) gameObject.AddComponent<PlayerWind>().Init(tuning.wind);
         }
 
         /// <summary>땅에 서 있다(지난 이동 기준).</summary>
@@ -79,7 +81,7 @@ namespace Game
             Look(lookAction.ReadValue<Vector2>());
             bool locked = melee.IsAttacking || roll.IsRolling;
             Vector2 input = locked ? Vector2.zero : Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
-            if (gun.IsAiming) input *= Mathf.Min(1f, tuning.aimMoveMultiplier * upgrades.Scale(Rules.UpgradeStat.AimMoveSpeed));
+            if (gun.IsAiming) input *= gun.AimMoveMultiplier; // 총마다 다름(HumanWeaponTable) × 조준 강화
             IsSprinting = (sprintAction.IsPressed() || DebugForceSprint) && !locked && !gun.IsAiming && input.sqrMagnitude > 0.01f;
             float speed = IsSprinting ? tuning.sprintMultiplier : 1f;
             if (jumpAction.WasPressedThisFrame()) TryJump(locked);
@@ -114,12 +116,13 @@ namespace Game
             }
             else
             {
-                verticalVelocity += tuning.gravity * Time.deltaTime;
+                verticalVelocity += tuning.gravity * PlayerTime.Delta;
             }
-            Vector3 horizontal = (transform.right * input.x + transform.forward * input.y) * tuning.moveSpeed * upgrades.Scale(Rules.UpgradeStat.MoveSpeed) + roll.Velocity + pushVelocity;
-            pushVelocity *= Mathf.Exp(-tuning.pushDecay * Time.deltaTime);
+            Vector3 horizontal = (transform.right * input.x + transform.forward * input.y) * tuning.moveSpeed * upgrades.Scale(Rules.UpgradeStat.MoveSpeed) + roll.Velocity + melee.DashVelocity + pushVelocity;
+            // 시간은 플레이어 시계(고속화 중에도 원래 빠르기, 3-11)
+            pushVelocity *= Mathf.Exp(-tuning.pushDecay * PlayerTime.Delta);
             if (pushVelocity.sqrMagnitude < 0.01f) pushVelocity = Vector3.zero;
-            controller.Move((horizontal + Vector3.up * verticalVelocity) * Time.deltaTime);
+            controller.Move((horizontal + Vector3.up * verticalVelocity) * PlayerTime.Delta);
         }
 
 /// <summary>
@@ -131,7 +134,7 @@ namespace Game
         {
             float amount = input.magnitude;
             bool moving = amount > 0.01f;
-            float step = tuning.animationBlendSpeed * Time.deltaTime;
+            float step = tuning.animationBlendSpeed * PlayerTime.Delta;
             if (moving)
             {
                 Vector2 direction = input / amount;

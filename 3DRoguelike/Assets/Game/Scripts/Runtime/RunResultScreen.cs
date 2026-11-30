@@ -108,6 +108,7 @@ namespace Game
                         dungeons +
                         $"깬 방  {stats.RoomsCleared} / {stats.BattleRooms}\n" +
                         $"처치  {stats.Kills}\n" +
+                        $"레벨  {stats.Level.Level}  (진화 {stats.Level.Evolutions.Count}개 · 판이 끝나면 사라짐)\n" +
                         $"시간  {RunStats.FormatTime(stats.ElapsedSeconds)}\n" +
                         $"성향  Beast {stats.Beast} · Human {stats.Human}  (보상 {stats.RewardsTaken.Count}개)" + meta;
         }
