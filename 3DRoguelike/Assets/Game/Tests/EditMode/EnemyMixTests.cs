@@ -33,10 +33,8 @@ namespace Game.Tests
                 {
                     // 숲 던전 1(3-12, 결정 2026-11-30): 13종 ① 동물, ② Mutant 15%(길 위 포함). 앞 방은 돌진 4종 없음
                     new EnemyStage(ForestRooms, EnemyGrade.Animal, EnemyGrade.Mutant, 0.15f, 0.15f, ForestNear, 1, ForestRooms),
-                    // 도시 던전(2026-11-27): 방은 너구리 · 여우 위주 + 멧돼지 · 두꺼비, 길 위는 너구리 · 여우만
-                    new EnemyStage(new[] { (EnemySpecies.RaccoonDog, 2), (EnemySpecies.Fox, 3), (EnemySpecies.Boar, 1), (EnemySpecies.Toad, 1) }, 0.25f,
-                        null, 0,
-                        new[] { (EnemySpecies.RaccoonDog, 1), (EnemySpecies.Fox, 1) }),
+                    // 도시 던전(결정 2026-12-01): 13종 ② Mutant, ③ E 뽑을 때 25%(길 위 포함)는 제 ③ 모델이 있는 6종만
+                    new EnemyStage(CityRooms, EnemyGrade.Mutant, EnemyGrade.Evolved, 0.25f, 0.25f, null, 0, CityRoad, CityEvolved),
                     new EnemyStage(new[] { (EnemySpecies.Badger, 2), (EnemySpecies.Hare, 1), (EnemySpecies.Boar, 2), (EnemySpecies.Toad, 2) }, 0.5f),
                 });
         }
@@ -46,6 +44,26 @@ namespace Game.Tests
             (EnemySpecies.Badger, 6), (EnemySpecies.Wolf, 4), (EnemySpecies.Fox, 4), (EnemySpecies.RaccoonDog, 4), (EnemySpecies.Hare, 4),
             (EnemySpecies.LeopardCat, 4), (EnemySpecies.Marten, 4), (EnemySpecies.Toad, 3), (EnemySpecies.Otter, 3),
             (EnemySpecies.Boar, 2), (EnemySpecies.Goral, 2), (EnemySpecies.Tiger, 1), (EnemySpecies.Bear, 1),
+        };
+
+        internal static readonly (EnemySpecies, int)[] CityRooms =
+        {
+            (EnemySpecies.RaccoonDog, 5), (EnemySpecies.Fox, 6), (EnemySpecies.Badger, 3), (EnemySpecies.Wolf, 2), (EnemySpecies.Hare, 3),
+            (EnemySpecies.LeopardCat, 3), (EnemySpecies.Marten, 3), (EnemySpecies.Toad, 3), (EnemySpecies.Otter, 3),
+            (EnemySpecies.Boar, 2), (EnemySpecies.Goral, 2), (EnemySpecies.Tiger, 1), (EnemySpecies.Bear, 1),
+        };
+
+        internal static readonly (EnemySpecies, int)[] CityRoad =
+        {
+            (EnemySpecies.RaccoonDog, 5), (EnemySpecies.Fox, 6), (EnemySpecies.Badger, 2), (EnemySpecies.Wolf, 2), (EnemySpecies.Hare, 2),
+            (EnemySpecies.LeopardCat, 3), (EnemySpecies.Marten, 3), (EnemySpecies.Toad, 2), (EnemySpecies.Otter, 2),
+            (EnemySpecies.Boar, 1), (EnemySpecies.Goral, 1), (EnemySpecies.Tiger, 1), (EnemySpecies.Bear, 1),
+        };
+
+        /// <summary>제 ③ E 모델이 있는 종(도시에서 ③으로 섞일 수 있는 종).</summary>
+        internal static readonly EnemySpecies[] CityEvolved =
+        {
+            EnemySpecies.Badger, EnemySpecies.Boar, EnemySpecies.Hare, EnemySpecies.Toad, EnemySpecies.RaccoonDog, EnemySpecies.Fox,
         };
 
         internal static readonly (EnemySpecies, int)[] ForestNear =
@@ -201,27 +219,36 @@ namespace Game.Tests
             Assert.That(heavyFar, Is.GreaterThan(100), "먼 방에는 돌진 종이 섞인다");
         }
 
-        /// <summary>도시 던전(단계 2) 방: 너구리 · 여우 위주, 멧돼지 · 두꺼비는 조금, 오소리 · 멧토끼는 없음(2026-11-27).</summary>
-        [Test]
-        public void CityStage_Rooms_CitySpeciesMost_SomeBoarAndToad()
+        /// <summary>결정 2026-12-01(사용자) "도시에서는 2단계 애들이 전부 나오되 간간히 3단계 애들도" — 도시 던전 방 · 길 위 무리에 13종 모두 ② Mutant로, 도시 종(여우 · 너구리)이 가장 자주.</summary>
+        [TestCase(EnemyPlace.Room)]
+        [TestCase(EnemyPlace.Road)]
+        public void CityStage_AllThirteenSpecies_AsMutant_CitySpeciesMost(EnemyPlace place)
         {
-            List<EnemyPick> picks = ManyPicks(1, EnemyPlace.Room);
+            List<EnemyPick> picks = ManyPicks(1, place);
 
-            Assert.That(picks.Select(p => p.Kind.Species).Distinct(),
-                Is.EquivalentTo(new[] { EnemySpecies.RaccoonDog, EnemySpecies.Fox, EnemySpecies.Boar, EnemySpecies.Toad }));
-            int city = picks.Count(p => p.Kind.Species == EnemySpecies.RaccoonDog || p.Kind.Species == EnemySpecies.Fox);
-            Assert.That(city, Is.GreaterThan((picks.Count - city) * 2), "도시 종 위주(뽑힌 횟수, 무게 5 : 2)");
-            Assert.That(picks.Any(p => p.Kind.Grade == EnemyGrade.Evolved), Is.True, "도시 던전은 E 개체도 나온다");
+            Assert.That(picks.Where(p => p.Kind.Grade == EnemyGrade.Mutant).Select(p => p.Kind.Species).Distinct(), Is.EquivalentTo(AllThirteen), "13종 모두 ②");
+            int fox = picks.Count(p => p.Kind.Species == EnemySpecies.Fox);
+            foreach (EnemySpecies other in AllThirteen.Where(s => s != EnemySpecies.Fox))
+                Assert.That(fox, Is.GreaterThan(picks.Count(p => p.Kind.Species == other)), $"여우가 가장 자주 · {other}");
+            foreach (EnemySpecies rare in new[] { EnemySpecies.Tiger, EnemySpecies.Bear })
+                Assert.That(picks.Count(p => p.Kind.Species == rare) / (float)picks.Count, Is.GreaterThan(0f).And.LessThan(0.05f), $"{rare}는 드물게");
         }
 
-        /// <summary>도시 길 위 무리: 너구리 · 여우 Mutant만.</summary>
-        [Test]
-        public void CityStage_Road_OnlyRaccoonDogAndFox_Mutant()
+        /// <summary>도시: ③ E는 간간히(뽑은 횟수의 10~20%, 숲 ② 15%와 비슷하게), 제 ③ 모델이 있는 6종만. ① 동물 · ⑤ 수트는 없다.</summary>
+        [TestCase(EnemyPlace.Room)]
+        [TestCase(EnemyPlace.Road)]
+        public void CityStage_EvolvedOccasional_OnlySpeciesWithOwnModel(EnemyPlace place)
         {
-            List<EnemyPick> picks = ManyPicks(1, EnemyPlace.Road);
+            List<EnemyPick> picks = ManyPicks(1, place);
+            List<EnemyPick> evolved = picks.Where(p => p.Kind.Grade == EnemyGrade.Evolved).ToList();
+            float share = evolved.Count / (float)picks.Count;
 
-            Assert.That(picks.Select(p => p.Kind.Species).Distinct(), Is.EquivalentTo(new[] { EnemySpecies.RaccoonDog, EnemySpecies.Fox }));
-            Assert.That(picks.All(p => p.Kind.Grade == EnemyGrade.Mutant), Is.True);
+            Assert.That(picks.All(p => p.Kind.Grade == EnemyGrade.Mutant || p.Kind.Grade == EnemyGrade.Evolved), Is.True);
+            Assert.That(share, Is.InRange(0.10f, 0.20f), $"{share:0.000} of {picks.Count}");
+            Assert.That(evolved.Select(p => p.Kind.Species).Distinct(), Is.EquivalentTo(CityEvolved), "③은 제 모델이 있는 6종 모두, 그 밖은 없음");
+            // 섞일 수 있는 종 안에서는 뽑을 때 25%
+            List<EnemyPick> capable = picks.Where(p => CityEvolved.Contains(p.Kind.Species)).ToList();
+            Assert.That(capable.Count(p => p.Kind.Grade == EnemyGrade.Evolved) / (float)capable.Count, Is.EqualTo(0.25f).Within(0.03f));
         }
 
         /// <summary>너구리는 3~5마리 떼, 여우는 한 마리.</summary>
@@ -235,14 +262,35 @@ namespace Game.Tests
             Assert.That(picks.Where(p => p.Kind.Species == EnemySpecies.Fox).Select(p => p.GroupSize), Is.All.EqualTo(1));
         }
 
-        /// <summary>도시(단계 2) 표는 이번에 안 바꿈(3-12 1차): 새 종 · ① 동물이 어디에도 없다.</summary>
-        [TestCase(EnemyPlace.Room)]
-        [TestCase(EnemyPlace.Road)]
-        public void CityStage_Unchanged_NoNewSpeciesNoAnimals(EnemyPlace place)
+        /// <summary>섞일 종을 정하지 않은 단계(mixSpecies null)는 새 생성자로 만들어도 같은 난수 = 같은 결과(숲 · 오염 지대 · 시설 해시가 안 바뀜).</summary>
+        [Test]
+        public void StageWithoutMixSpecies_SameAsBefore()
         {
-            List<EnemyPick> picks = ManyPicks(1, place);
-            Assert.That(picks.Any(p => (int)p.Kind.Species > (int)EnemySpecies.Fox), Is.False);
-            Assert.That(picks.Any(p => p.Kind.Grade == EnemyGrade.Animal), Is.False);
+            EnemyMix rules = BalanceMix();
+            var specs = Enum.GetValues(typeof(EnemySpecies)).Cast<EnemySpecies>().Select(s => rules.Rule(s)).ToList();
+            var a = new EnemyMix(specs, new[] { new EnemyStage(ForestRooms, EnemyGrade.Animal, EnemyGrade.Mutant, 0.15f, 0.15f, ForestNear, 1, ForestRooms) });
+            var b = new EnemyMix(specs, new[] { new EnemyStage(ForestRooms, EnemyGrade.Animal, EnemyGrade.Mutant, 0.15f, 0.15f, ForestNear, 1, ForestRooms, null) });
+            Assert.That(b.Stage(0).MixSpecies, Is.Null);
+            foreach (EnemyPlace place in new[] { EnemyPlace.Room, EnemyPlace.NearRoom, EnemyPlace.Road })
+                for (uint seed = 0; seed < 100; seed++)
+                    Assert.That(string.Join(" ", EnemyMixPlanner.Pick(b, 0, place, 6, Random(seed, 0))),
+                        Is.EqualTo(string.Join(" ", EnemyMixPlanner.Pick(a, 0, place, 6, Random(seed, 0)))), $"{place} seed {seed}");
+        }
+
+        /// <summary>섞일 수 없는 종은 섞기 확률이 1이어도 늘 주 모습.</summary>
+        [Test]
+        public void MixSpecies_OthersAlwaysMainGrade()
+        {
+            var mix = new EnemyMix(
+                new[] { new EnemySpeciesRule(EnemySpecies.Badger, 1, 1, 1, 0f), new EnemySpeciesRule(EnemySpecies.Wolf, 1, 1, 1, 0f) },
+                new[] { new EnemyStage(new[] { (EnemySpecies.Badger, 1), (EnemySpecies.Wolf, 1) }, EnemyGrade.Mutant, EnemyGrade.Evolved, 1f, 1f, null, 0, null, new[] { EnemySpecies.Badger }) });
+            foreach (EnemyPlace place in new[] { EnemyPlace.Room, EnemyPlace.Road })
+            {
+                List<EnemyPick> picks = Enumerable.Range(0, 200).SelectMany(i => EnemyMixPlanner.Pick(mix, 0, place, 4, Random((uint)i, 0))).ToList();
+                Assert.That(picks.Where(p => p.Kind.Species == EnemySpecies.Badger).Select(p => p.Kind.Grade), Is.All.EqualTo(EnemyGrade.Evolved), place.ToString());
+                Assert.That(picks.Where(p => p.Kind.Species == EnemySpecies.Wolf).Select(p => p.Kind.Grade), Is.All.EqualTo(EnemyGrade.Mutant), place.ToString());
+                Assert.That(picks.Select(p => p.Kind.Species).Distinct().Count(), Is.EqualTo(2));
+            }
         }
 
         [TestCase(2)]
@@ -255,7 +303,7 @@ namespace Game.Tests
         }
 
         [TestCase(0, 0f)]
-        [TestCase(1, 0.25f)]
+        [TestCase(1, 0.15f)] // 도시: 제 ③ 모델 6종에만 25% → 전체 약 15%
         [TestCase(2, 0.5f)]
         public void EvolvedShare_MatchesStage(int stage, float expected)
         {
@@ -402,6 +450,10 @@ namespace Game.Tests
             Assert.Throws<ArgumentException>(() => new EnemyMix(
                 new[] { new EnemySpeciesRule(EnemySpecies.Badger, 1, 1, 1, 0f) },
                 new[] { new EnemyStage(new[] { (EnemySpecies.Badger, 1) }, 0f, null, 0, new[] { (EnemySpecies.Toad, 1) }) }), "길 위 비중의 종도 규칙이 있어야");
+            Assert.Throws<ArgumentException>(() => new EnemyStage(new[] { (EnemySpecies.Badger, 1) }, EnemyGrade.Mutant, EnemyGrade.Evolved, 0.2f, 0f, null, 0, null, new EnemySpecies[0]), "섞일 종이 비면 null로");
+            Assert.Throws<ArgumentException>(() => new EnemyMix(
+                new[] { new EnemySpeciesRule(EnemySpecies.Badger, 1, 1, 1, 0f) },
+                new[] { new EnemyStage(new[] { (EnemySpecies.Badger, 1) }, EnemyGrade.Mutant, EnemyGrade.Evolved, 0.2f, 0f, null, 0, null, new[] { EnemySpecies.Toad }) }), "섞일 종도 규칙이 있어야");
         }
     }
 }

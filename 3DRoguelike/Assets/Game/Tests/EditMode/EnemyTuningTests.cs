@@ -332,7 +332,8 @@ namespace Game.Tests
             (float evolved, (EnemySpecies, int)[] weights)[] stages =
             {
                 (0.15f, EnemyMixTests.ForestRooms),
-                (0.25f, new[] { (EnemySpecies.RaccoonDog, 2), (EnemySpecies.Fox, 3), (EnemySpecies.Boar, 1), (EnemySpecies.Toad, 1) }),
+                // 도시(결정 2026-12-01): ② Mutant 13종 · ③ 제 모델 6종에만 25%
+                (0.25f, EnemyMixTests.CityRooms),
                 // 오염 지대(2026-11-30): ② Mutant 전부 · 섞기 0, 13종
                 (0f, new[]
                 {
@@ -351,8 +352,16 @@ namespace Game.Tests
             }
             // 숲(3-12): ① 동물 주로 · ② Mutant 15%(길 위도), 앞 방(시작 방에서 1)은 돌진 4종 없음, 길 위는 방과 같은 비중. 단계 2 · 3은 ② 주로 · ③ 섞기 · 길 위 0(그대로)
             Assert.That((roster.stages[0].mainGrade, roster.stages[0].mixGrade, roster.stages[0].roadMixChance), Is.EqualTo((EnemyGrade.Animal, EnemyGrade.Mutant, 0.15f)));
-            for (int i = 1; i < 3; i++)
-                Assert.That((roster.stages[i].mainGrade, roster.stages[i].mixGrade, roster.stages[i].roadMixChance), Is.EqualTo((EnemyGrade.Mutant, EnemyGrade.Evolved, 0f)), $"단계 {i + 1}");
+            Assert.That((roster.stages[1].mainGrade, roster.stages[1].mixGrade, roster.stages[1].roadMixChance), Is.EqualTo((EnemyGrade.Mutant, EnemyGrade.Evolved, 0.25f)), "도시 = ② 주로 · ③ 25%(길 위도)");
+            Assert.That(roster.stages[1].mixSpecies, Is.EquivalentTo(EnemyMixTests.CityEvolved), "도시 ③은 제 ③ 모델이 있는 종만");
+            foreach (EnemySpecies species in roster.stages[1].mixSpecies)
+            {
+                Assert.That(roster.TryGetEntry(species, out EnemyRoster.SpeciesEntry entry), Is.True);
+                Assert.That(entry.evolvedPrefab.name, Is.EqualTo($"{species}_E"), $"{species} ③ = 제 모델(대역 아님)");
+            }
+            for (int i = 0; i < roster.stages.Length; i++)
+                if (i != 1) Assert.That(roster.stages[i].mixSpecies == null || roster.stages[i].mixSpecies.Length == 0, $"단계 {i + 1}: 섞일 종 제한 없음(결과 그대로)");
+            Assert.That((roster.stages[2].mainGrade, roster.stages[2].mixGrade, roster.stages[2].roadMixChance), Is.EqualTo((EnemyGrade.Mutant, EnemyGrade.Evolved, 0f)), "단계 3");
             Assert.That((roster.stages[3].mainGrade, roster.stages[3].mixGrade, roster.stages[3].evolvedChance, roster.stages[3].roadMixChance),
                 Is.EqualTo((EnemyGrade.Suit, EnemyGrade.Evolved, 0.25f, 0.25f)), "시설 = ⑤ 주로 · ③ 25%(길 위도)");
             // ⑤ 칸: 지금은 모든 종이 Evolution 경비병(늑대 ⑤) — 종마다 ⑤ 모델이 생기면 갈라진다
@@ -376,8 +385,8 @@ namespace Game.Tests
             Assert.That(roster.stages[0].nearRoomDistance, Is.EqualTo(1));
             Assert.That(roster.stages[0].nearWeights.Select(w => (w.species, w.weight)), Is.EqualTo(EnemyMixTests.ForestNear));
             Assert.That(roster.stages[0].roadWeights.Select(w => (w.species, w.weight)), Is.EqualTo(EnemyMixTests.ForestRooms));
-            // 도시 던전 앞 길 위 무리는 도시 종만(2026-11-27)
-            Assert.That(roster.stages[1].roadWeights.Select(w => (w.species, w.weight)), Is.EqualTo(new[] { (EnemySpecies.RaccoonDog, 1), (EnemySpecies.Fox, 1) }));
+            // 도시 던전 앞 길 위 무리(2026-12-01): 13종, 돌진 종 · 강한 종은 방보다 적게
+            Assert.That(roster.stages[1].roadWeights.Select(w => (w.species, w.weight)), Is.EqualTo(EnemyMixTests.CityRoad));
             for (int i = 1; i < stages.Length; i++)
             {
                 Assert.That(roster.stages[i].nearRoomDistance, Is.EqualTo(0), $"단계 {i + 1}");

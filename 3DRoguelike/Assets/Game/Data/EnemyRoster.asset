@@ -212,29 +212,72 @@ MonoBehaviour:
       weight: 1
     healthScale: 0
     damageScale: 0
-  - name: "\uB3C4\uC2DC \uB358\uC804 (+ \uADF8 \uC55E \uAE38)"
+    mixSpecies: 
+  - name: "\uB3C4\uC2DC \uB358\uC804 (+ \uADF8 \uC55E \uAE38) \u2014 \u2461 Mutant
+      \uC804\uBD80 \xB7 \u2462 \uAC04\uAC04\uD788"
     mainGrade: 0
     mixGrade: 1
     evolvedChance: 0.25
-    roadMixChance: 0
+    roadMixChance: 0.25
     weights:
     - species: 4
-      weight: 2
+      weight: 5
     - species: 5
+      weight: 6
+    - species: 0
+      weight: 3
+    - species: 6
+      weight: 2
+    - species: 2
+      weight: 3
+    - species: 7
+      weight: 3
+    - species: 8
+      weight: 3
+    - species: 3
+      weight: 3
+    - species: 12
       weight: 3
     - species: 1
+      weight: 2
+    - species: 9
+      weight: 2
+    - species: 10
       weight: 1
-    - species: 3
+    - species: 11
       weight: 1
     nearRoomDistance: 0
     nearWeights: []
     roadWeights:
     - species: 4
-      weight: 1
+      weight: 5
     - species: 5
+      weight: 6
+    - species: 0
+      weight: 2
+    - species: 6
+      weight: 2
+    - species: 2
+      weight: 2
+    - species: 7
+      weight: 3
+    - species: 8
+      weight: 3
+    - species: 3
+      weight: 2
+    - species: 12
+      weight: 2
+    - species: 1
+      weight: 1
+    - species: 9
+      weight: 1
+    - species: 10
+      weight: 1
+    - species: 11
       weight: 1
     healthScale: 0
     damageScale: 0
+    mixSpecies: 000000000100000002000000030000000400000005000000
   - name: "\uC624\uC5FC \uC9C0\uB300 \uB358\uC804 (+ \uADF8 \uC55E \uAE38) \u2014
       \u2461 Mutant \uC804\uBD80"
     mainGrade: 0
@@ -273,6 +316,7 @@ MonoBehaviour:
     roadWeights: []
     healthScale: 1.3
     damageScale: 1.2
+    mixSpecies: 
   - name: "Evolution \uC2DC\uC124 \uB358\uC804 (+ \uADF8 \uC55E \uAE38) \u2014 \u2464
       \uC218\uD2B8 \uC0AC\uACA9\uBCD1 \uC8FC\uB85C \xB7 \u2462 \uAC04\uAC04\uD788"
     mainGrade: 3
@@ -293,3 +337,4 @@ MonoBehaviour:
     roadWeights: []
     healthScale: 1.5
     damageScale: 1.3
+    mixSpecies: 

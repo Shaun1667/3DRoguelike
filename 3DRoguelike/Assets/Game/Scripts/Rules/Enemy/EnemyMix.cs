@@ -142,6 +142,29 @@ namespace Game.Rules
             RoadMixChance = roadMixChance;
         }
 
+        /// <summary>
+        /// 섞기 모습이 될 수 있는 종을 정한 단계(도시, 2026-12-01): 그 밖의 종은 섞기 난수를 뽑지 않고 늘 mainGrade.
+        /// 제 ③ 모델이 없는 새 종이 ③ 대역으로 나오지 않게. null이면 모든 종(위 생성자와 같은 결과).
+        /// </summary>
+        public EnemyStage(IEnumerable<(EnemySpecies species, int weight)> weights,
+            EnemyGrade mainGrade, EnemyGrade mixGrade, float mixChance, float roadMixChance,
+            IEnumerable<(EnemySpecies species, int weight)> nearWeights, int nearRoomDistance,
+            IEnumerable<(EnemySpecies species, int weight)> roadWeights, IEnumerable<EnemySpecies> mixSpecies)
+            : this(weights, mainGrade, mixGrade, mixChance, roadMixChance, nearWeights, nearRoomDistance, roadWeights)
+        {
+            if (mixSpecies == null) return;
+            this.mixSpecies = new HashSet<EnemySpecies>(mixSpecies);
+            if (this.mixSpecies.Count == 0) throw new ArgumentException("mixSpecies needs at least one species (or null for all).", nameof(mixSpecies));
+        }
+
+        HashSet<EnemySpecies> mixSpecies;
+
+        /// <summary>섞기 모습이 될 수 있는 종(null = 모든 종).</summary>
+        public IReadOnlyCollection<EnemySpecies> MixSpecies => mixSpecies;
+
+        /// <summary>이 종이 <see cref="MixGrade"/>로 섞일 수 있나.</summary>
+        public bool CanMix(EnemySpecies species) => mixSpecies == null || mixSpecies.Contains(species);
+
         static List<(EnemySpecies, int)> ReadWeights(IEnumerable<(EnemySpecies species, int weight)> source, string name)
         {
             var list = new List<(EnemySpecies, int)>();
@@ -210,6 +233,9 @@ namespace Game.Rules
                 {
                     if (!rules.ContainsKey(kind)) throw new ArgumentException($"Stage uses species {kind} that has no rule.", nameof(stages));
                 }
+                if (stage.MixSpecies != null)
+                    foreach (EnemySpecies kind in stage.MixSpecies)
+                        if (!rules.ContainsKey(kind)) throw new ArgumentException($"Stage mixes species {kind} that has no rule.", nameof(stages));
             }
         }
 
@@ -309,7 +335,8 @@ namespace Game.Rules
                     }
                 }
 
-                float chance = !allowMix ? 0f : place == EnemyPlace.Road ? table.RoadMixChance : table.MixChance;
+                // 섞일 수 없는 종(도시: 제 ③ 모델 없음)은 난수를 뽑지 않는다 — mixSpecies가 없는 단계는 예전과 같은 수열
+                float chance = !allowMix || !table.CanMix(chosen) ? 0f : place == EnemyPlace.Road ? table.RoadMixChance : table.MixChance;
                 bool mixed = chance >= 1f || (chance > 0f && random.NextFloat() < chance);
 
                 EnemySpeciesRule rule = mix.Rule(chosen);

@@ -66,6 +66,8 @@ namespace Game
             [Min(0f)] public float healthScale;
             [Tooltip("이 단계 적이 주는 피해 배율. 0이면 1")]
             [Min(0f)] public float damageScale;
+            [Tooltip("mixGrade로 섞일 수 있는 종. 비면 모든 종. 도시 = 제 ③ E 모델이 있는 종만(새 7종 ③은 대역이라 빼어 늘 ②) — 그 밖의 종은 섞기 난수를 뽑지 않는다")]
+            public EnemySpecies[] mixSpecies;
         }
 
         public SpeciesEntry[] species =
@@ -116,10 +118,22 @@ namespace Game
             },
             new Stage
             {
-                name = "도시 던전 (+ 그 앞 길)", mainGrade = EnemyGrade.Mutant, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.25f,
-                // 2026-11-27 도시 종: 방은 너구리 · 여우 위주 + 멧돼지 · 두꺼비 조금(탱커 · 원거리 역할), 길 위는 도시 종만 — 정한 것(Claude, 확인 필요)
-                weights = new[] { W(EnemySpecies.RaccoonDog, 2), W(EnemySpecies.Fox, 3), W(EnemySpecies.Boar, 1), W(EnemySpecies.Toad, 1) },
-                roadWeights = new[] { W(EnemySpecies.RaccoonDog, 1), W(EnemySpecies.Fox, 1) },
+                // 결정 2026-12-01(사용자) "도시에서는 2단계 애들이 전부 나오되 간간히 3단계 애들도 나오게" — 13종 ② Mutant, ③ E는 제 ③ 모델이 있는 6종만(mixSpecies)
+                // 뽑을 때 25%(길 위 포함) → 전체 ③ 약 15%(숲 ②과 비슷하게). 비중 · 비율은 정한 것(Claude, 확인 필요) — 도시 종(너구리 · 여우) 위주, 호랑이 · 곰 드물게
+                name = "도시 던전 (+ 그 앞 길) — ② Mutant 전부 · ③ 간간히", mainGrade = EnemyGrade.Mutant, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.25f, roadMixChance = 0.25f,
+                weights = new[]
+                {
+                    W(EnemySpecies.RaccoonDog, 5), W(EnemySpecies.Fox, 6), W(EnemySpecies.Badger, 3), W(EnemySpecies.Wolf, 2), W(EnemySpecies.Hare, 3),
+                    W(EnemySpecies.LeopardCat, 3), W(EnemySpecies.Marten, 3), W(EnemySpecies.Toad, 3), W(EnemySpecies.Otter, 3),
+                    W(EnemySpecies.Boar, 2), W(EnemySpecies.Goral, 2), W(EnemySpecies.Tiger, 1), W(EnemySpecies.Bear, 1),
+                },
+                roadWeights = new[]
+                {
+                    W(EnemySpecies.RaccoonDog, 5), W(EnemySpecies.Fox, 6), W(EnemySpecies.Badger, 2), W(EnemySpecies.Wolf, 2), W(EnemySpecies.Hare, 2),
+                    W(EnemySpecies.LeopardCat, 3), W(EnemySpecies.Marten, 3), W(EnemySpecies.Toad, 2), W(EnemySpecies.Otter, 2),
+                    W(EnemySpecies.Boar, 1), W(EnemySpecies.Goral, 1), W(EnemySpecies.Tiger, 1), W(EnemySpecies.Bear, 1),
+                },
+                mixSpecies = (EnemySpecies[])CityEvolvedSpecies.Clone(),
             },
             new Stage
             {
@@ -144,6 +158,12 @@ namespace Game
 
         private static Weight W(EnemySpecies kind, int weight) => new Weight { species = kind, weight = weight };
 
+        /// <summary>제 ③ E 모델이 있는 종(새 7종의 ③ 칸은 같은 행동 기존 종 대역).</summary>
+        public static readonly EnemySpecies[] CityEvolvedSpecies =
+        {
+            EnemySpecies.Badger, EnemySpecies.Boar, EnemySpecies.Hare, EnemySpecies.Toad, EnemySpecies.RaccoonDog, EnemySpecies.Fox,
+        };
+
         /// <summary>
         /// 단계(던전 순서)의 체력 · 피해 배율(0 = 1). 표보다 뒤 단계는 마지막 단계(<see cref="EnemyMix.Stage"/>와 같은 규칙).
         /// 내보낸 뒤 <see cref="Enemy.ApplyStageScale"/>로 건다 — 구성 난수는 쓰지 않아 같은 시드면 같은 적.
@@ -166,7 +186,8 @@ namespace Game
             foreach (Stage stage in stages)
             {
                 tables.Add(new EnemyStage(Pairs(stage.weights), stage.mainGrade, stage.mixGrade, stage.evolvedChance, stage.roadMixChance,
-                    Pairs(stage.nearWeights), stage.nearRoomDistance, Pairs(stage.roadWeights)));
+                    Pairs(stage.nearWeights), stage.nearRoomDistance, Pairs(stage.roadWeights),
+                    stage.mixSpecies != null && stage.mixSpecies.Length > 0 ? stage.mixSpecies : null));
             }
             return new EnemyMix(rules, tables);
         }
