@@ -24,7 +24,7 @@ namespace Game
             public GameObject evolvedPrefab;
             [Tooltip("① 동물(3-12). 비면 ②")]
             public GameObject animalPrefab;
-            [Tooltip("⑤ 수트 사격병(3-14). 비면 ②. 종마다 ⑤ 모델이 생기기 전에는 Evolution 경비병(늑대 ⑤)이 대신한다(SuitShooterSetup.Suits)")]
+            [Tooltip("⑤ 수트 사격병(3-14). 비면 ②. 제 ⑤ 모델이 있는 종(늑대 · 곰 · 호랑이 · 멧돼지 · 여우)은 제 경비병, 그 밖의 종은 Evolution 경비병(늑대 ⑤)이 대신한다(SuitShooterSetup.Suits)")]
             public GameObject suitPrefab;
             [Tooltip("한 번 뽑히면 방 적 수(자리)에서 이만큼 쓴다")]
             [Min(1)] public int slots;
@@ -66,7 +66,7 @@ namespace Game
             [Min(0f)] public float healthScale;
             [Tooltip("이 단계 적이 주는 피해 배율. 0이면 1")]
             [Min(0f)] public float damageScale;
-            [Tooltip("mixGrade로 섞일 수 있는 종. 비면 모든 종. 도시 = 제 ③ E 모델이 있는 종만(새 7종 ③은 대역이라 빼어 늘 ②) — 그 밖의 종은 섞기 난수를 뽑지 않는다")]
+            [Tooltip("mixGrade로 섞일 수 있는 종. 비면 모든 종. 도시 = 제 ③ E 모델이 있는 종만(2026-12-01부터 13종 전부) — 그 밖의 종은 섞기 난수를 뽑지 않는다")]
             public EnemySpecies[] mixSpecies;
         }
 
@@ -118,7 +118,7 @@ namespace Game
             },
             new Stage
             {
-                // 결정 2026-12-01(사용자) "도시에서는 2단계 애들이 전부 나오되 간간히 3단계 애들도 나오게" — 13종 ② Mutant, ③ E는 제 ③ 모델이 있는 6종만(mixSpecies)
+                // 결정 2026-12-01(사용자) "도시에서는 2단계 애들이 전부 나오되 간간히 3단계 애들도 나오게" — 13종 ② Mutant, ③ E는 제 ③ 모델이 있는 종만(mixSpecies — 2026-12-01 새 7종 ③ 모델로 13종 전부)
                 // 뽑을 때 25%(길 위 포함) → 전체 ③ 약 15%(숲 ②과 비슷하게). 비중 · 비율은 정한 것(Claude, 확인 필요) — 도시 종(너구리 · 여우) 위주, 호랑이 · 곰 드물게
                 name = "도시 던전 (+ 그 앞 길) — ② Mutant 전부 · ③ 간간히", mainGrade = EnemyGrade.Mutant, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.25f, roadMixChance = 0.25f,
                 weights = new[]
@@ -149,19 +149,21 @@ namespace Game
             },
             new Stage
             {
-                // Evolution 시설(3-14, 2026-11-30): ⑤ 수트 사격병 주로 + ③ E 개체 25%(길 위도). 떼(3~5) 종은 빼 사격병이 한 번에 많이 나오지 않게 — 정한 것(Claude, 확인 필요)
+                // Evolution 시설(3-14, 2026-11-30): ⑤ 수트 사격병 주로 + ③ E 개체 25%(길 위도).
+                // 2026-12-01(감독 결정): ⑤ 수트 모델이 있는 5종(늑대 · 곰 · 호랑이 · 멧돼지 · 여우) 같은 무게, 수치는 늑대 경비병 그대로(GuardTuning). ③ 25% 섞기 규칙 그대로
                 name = "Evolution 시설 던전 (+ 그 앞 길) — ⑤ 수트 사격병 주로 · ③ 간간히", mainGrade = EnemyGrade.Suit, mixGrade = EnemyGrade.Evolved, evolvedChance = 0.25f, roadMixChance = 0.25f,
-                weights = new[] { W(EnemySpecies.Badger, 3), W(EnemySpecies.Fox, 3), W(EnemySpecies.Boar, 2), W(EnemySpecies.Toad, 2) },
+                weights = new[] { W(EnemySpecies.Wolf, 2), W(EnemySpecies.Bear, 2), W(EnemySpecies.Tiger, 2), W(EnemySpecies.Boar, 2), W(EnemySpecies.Fox, 2) },
                 healthScale = 1.5f, damageScale = 1.3f,
             },
         };
 
         private static Weight W(EnemySpecies kind, int weight) => new Weight { species = kind, weight = weight };
 
-        /// <summary>제 ③ E 모델이 있는 종(새 7종의 ③ 칸은 같은 행동 기존 종 대역).</summary>
+        /// <summary>제 ③ E 모델이 있는 종 = 13종 전부(2026-12-01 새 7종 ③ 모델 EvolvedNew를 넣음 — 그 전에는 기존 6종만).</summary>
         public static readonly EnemySpecies[] CityEvolvedSpecies =
         {
             EnemySpecies.Badger, EnemySpecies.Boar, EnemySpecies.Hare, EnemySpecies.Toad, EnemySpecies.RaccoonDog, EnemySpecies.Fox,
+            EnemySpecies.Wolf, EnemySpecies.LeopardCat, EnemySpecies.Marten, EnemySpecies.Goral, EnemySpecies.Tiger, EnemySpecies.Bear, EnemySpecies.Otter,
         };
 
         /// <summary>

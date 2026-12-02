@@ -25,7 +25,7 @@ namespace Game.EditorTools
 
         /// <summary>
         /// 종마다 임시 모양 · 충돌 크기: 색, Mutant(폭 · 몸 높이 · 길이), E 개체(지름 · 키), ① 동물(폭 · 몸 높이 · 길이 — 길이 = Models 표의 동물 크기). 새 종 = 한 줄.
-        /// 새 종(3-12)의 Mutant 칸 = ② 모델 크기(① × 약 1.2, 2026-11-30), E 칸은 ③ 모델이 없어 도형 대비용.
+        /// 새 종(3-12)의 Mutant 칸 = ② 모델 크기(① × 약 1.2, 2026-11-30), E 칸 = ③ 모델(EvolvedNew, 2026-12-01) 키 · 몸 두께(Models 표의 E 크기와 같게 — ②보다 조금 크게, 정한 것 Claude · 확인 필요).
         /// </summary>
         private static readonly (EnemySpecies species, Color color, Vector3 mutant, Vector2 evolved, Vector3 animal)[] Looks =
         {
@@ -35,18 +35,18 @@ namespace Game.EditorTools
             (EnemySpecies.Toad, new Color(0.32f, 0.48f, 0.22f), new Vector3(1.0f, 0.45f, 0.9f), new Vector2(0.9f, 1.4f), new Vector3(0.45f, 0.3f, 0.6f)),
             (EnemySpecies.RaccoonDog, new Color(0.40f, 0.34f, 0.28f), new Vector3(0.55f, 0.45f, 1.0f), new Vector2(0.6f, 1.3f), new Vector3(0.4f, 0.42f, 0.8f)),
             (EnemySpecies.Fox, new Color(0.78f, 0.42f, 0.18f), new Vector3(0.45f, 0.5f, 1.3f), new Vector2(0.7f, 1.7f), new Vector3(0.45f, 0.5f, 1.1f)),
-            (EnemySpecies.Wolf, new Color(0.45f, 0.45f, 0.47f), new Vector3(0.66f, 0.72f, 1.8f), new Vector2(0.7f, 1.8f), new Vector3(0.55f, 0.6f, 1.5f)),
-            (EnemySpecies.LeopardCat, new Color(0.62f, 0.52f, 0.36f), new Vector3(0.38f, 0.45f, 1.0f), new Vector2(0.5f, 1.3f), new Vector3(0.32f, 0.38f, 0.85f)),
-            (EnemySpecies.Marten, new Color(0.52f, 0.36f, 0.2f), new Vector3(0.34f, 0.31f, 0.9f), new Vector2(0.45f, 1.1f), new Vector3(0.28f, 0.26f, 0.75f)),
-            (EnemySpecies.Goral, new Color(0.55f, 0.52f, 0.46f), new Vector3(0.6f, 0.84f, 1.7f), new Vector2(0.8f, 1.9f), new Vector3(0.5f, 0.7f, 1.4f)),
-            (EnemySpecies.Tiger, new Color(0.85f, 0.5f, 0.15f), new Vector3(1.08f, 1.02f, 2.9f), new Vector2(1.1f, 2.2f), new Vector3(0.9f, 0.85f, 2.4f)),
-            (EnemySpecies.Bear, new Color(0.12f, 0.11f, 0.11f), new Vector3(1.02f, 0.9f, 1.8f), new Vector2(1.1f, 2.1f), new Vector3(0.85f, 0.75f, 1.5f)),
+            (EnemySpecies.Wolf, new Color(0.45f, 0.45f, 0.47f), new Vector3(0.66f, 0.72f, 1.8f), new Vector2(0.8f, 2.0f), new Vector3(0.55f, 0.6f, 1.5f)),
+            (EnemySpecies.LeopardCat, new Color(0.62f, 0.52f, 0.36f), new Vector3(0.38f, 0.45f, 1.0f), new Vector2(0.55f, 1.25f), new Vector3(0.32f, 0.38f, 0.85f)),
+            (EnemySpecies.Marten, new Color(0.52f, 0.36f, 0.2f), new Vector3(0.34f, 0.31f, 0.9f), new Vector2(0.5f, 1.1f), new Vector3(0.28f, 0.26f, 0.75f)),
+            (EnemySpecies.Goral, new Color(0.55f, 0.52f, 0.46f), new Vector3(0.6f, 0.84f, 1.7f), new Vector2(0.8f, 2.0f), new Vector3(0.5f, 0.7f, 1.4f)),
+            (EnemySpecies.Tiger, new Color(0.85f, 0.5f, 0.15f), new Vector3(1.08f, 1.02f, 2.9f), new Vector2(1.1f, 2.75f), new Vector3(0.9f, 0.85f, 2.4f)),
+            (EnemySpecies.Bear, new Color(0.12f, 0.11f, 0.11f), new Vector3(1.02f, 0.9f, 1.8f), new Vector2(1.1f, 2.2f), new Vector3(0.85f, 0.75f, 1.5f)),
             (EnemySpecies.Otter, new Color(0.38f, 0.28f, 0.2f), new Vector3(0.54f, 0.4f, 1.15f), new Vector2(0.6f, 1.3f), new Vector3(0.45f, 0.33f, 0.95f)),
         };
 
         /// <summary>
-        /// 새 종(3-12)의 ③ E 개체는 아직 모델이 없어 같은 행동 기존 종의 프리팹으로 대신한다(구성 표의 evolvedPrefab 칸).
-        /// ② Mutant는 2026-11-30부터 진짜 모델(MutantNew). ③ 모델이 생기면 이 줄을 지우고 종 빌드에 ③를 더한다.
+        /// 새 종(3-12)의 같은 행동 기존 종. ③ E 개체는 2026-12-01부터 제 모델(EvolvedNew) — 행동 · 수치 에셋 · 동작 표는 이 기존 종 ③의 것을 그대로 쓴다(대역이던 프리팹과 같은 공격).
+        /// 리그가 든 ③ 모델 파일이 없으면 ③ 칸을 이 기존 종 프리팹으로 대신한다. ② Mutant는 2026-11-30부터 진짜 모델(MutantNew), 없으면 같은 방식으로 대신.
         /// </summary>
         internal static readonly (EnemySpecies species, EnemySpecies standIn)[] StandIns =
         {
@@ -117,6 +117,15 @@ namespace Game.EditorTools
             (EnemySpecies.Goral, EnemyGrade.Mutant, "Goral_Mutant", 1.7f, 0f, Vector3.zero, EnemyAnimationSetup.MutantNewFolder + "/Goral_Mutant.fbx", new Vector3(0.48f, 2.8f, 10f)),
             (EnemySpecies.Tiger, EnemyGrade.Mutant, "Tiger_Mutant", 2.9f, 0f, Vector3.zero, EnemyAnimationSetup.MutantNewFolder + "/Tiger_Mutant.fbx", new Vector3(1.25f, 3.6f, 12f)),
             (EnemySpecies.Bear, EnemyGrade.Mutant, "BearCommon_Mutant", 1.8f, 0f, Vector3.zero, EnemyAnimationSetup.MutantNewFolder + "/BearCommon_Mutant.fbx", new Vector3(0.53f, 2.8f, 8.5f)),
+            // 3-12 ③ 새 7종(2026-12-01): Blender에서 기존 E(Rigged/Badger_E)와 같은 Mixamo 뼈 33개(삵 · 담비 · 산양 · 수달은 꼬리 Tail1~3 더함)로 리깅한 실제 크기 모델 — 키를 여기 크기로 맞춘다(Humanoid).
+            // 크기(키 m)는 정한 것(Claude, 확인 필요): ② 같은 종보다 조금 크게. 호랑이는 원본 2.75 m 그대로(② 2.9 m 길이와 나란히 보면 더 줄이면 ②보다 작아 보임, 오염 지대 보스 6 m보다 훨씬 작음), 곰은 숲 보스(4.5 m)보다 훨씬 작게
+            (EnemySpecies.Wolf, EnemyGrade.Evolved, "Wolf_E", 2.0f, 0f, Vector3.zero, EnemyAnimationSetup.EvolvedNewFolder + "/Wolf_E.fbx", Vector3.zero),
+            (EnemySpecies.LeopardCat, EnemyGrade.Evolved, "LeopardCat_E", 1.25f, 0f, Vector3.zero, EnemyAnimationSetup.EvolvedNewFolder + "/LeopardCat_E.fbx", Vector3.zero),
+            (EnemySpecies.Marten, EnemyGrade.Evolved, "Marten_E", 1.1f, 0f, Vector3.zero, EnemyAnimationSetup.EvolvedNewFolder + "/Marten_E.fbx", Vector3.zero),
+            (EnemySpecies.Goral, EnemyGrade.Evolved, "Goral_E", 2.0f, 0f, Vector3.zero, EnemyAnimationSetup.EvolvedNewFolder + "/Goral_E.fbx", Vector3.zero),
+            (EnemySpecies.Tiger, EnemyGrade.Evolved, "Tiger_E", 2.75f, 0f, Vector3.zero, EnemyAnimationSetup.EvolvedNewFolder + "/Tiger_E.fbx", Vector3.zero),
+            (EnemySpecies.Otter, EnemyGrade.Evolved, "Otter_E", 1.3f, 0f, Vector3.zero, EnemyAnimationSetup.EvolvedNewFolder + "/Otter_E.fbx", Vector3.zero),
+            (EnemySpecies.Bear, EnemyGrade.Evolved, "Bear_E", 2.2f, 0f, Vector3.zero, EnemyAnimationSetup.EvolvedNewFolder + "/Bear_E.fbx", Vector3.zero),
         };
 
         private struct Built
@@ -172,22 +181,27 @@ namespace Game.EditorTools
                 SetPrefab(roster, EnemySpecies.RaccoonDog, grade, BuildRaccoonDog(raccoon, grade, warning));
                 SetPrefab(roster, EnemySpecies.Fox, grade, BuildFox(fox, grade, warning));
             }
-            // 새 종: ① 동물 · ② Mutant(MutantNew)는 모델이 있다. ③는 StandIns(같은 행동 기존 종)의 프리팹
-            foreach (EnemyGrade grade in new[] { EnemyGrade.Mutant, EnemyGrade.Animal })
+            // 새 종: ① 동물 · ② Mutant(MutantNew) · ③ E(EvolvedNew)는 모델이 있다. ③의 행동 · 수치는 StandIns(같은 행동 기존 종) ③의 것(대역이던 프리팹과 같은 공격)
+            foreach (EnemyGrade grade in new[] { EnemyGrade.Mutant, EnemyGrade.Evolved, EnemyGrade.Animal })
             {
-                // ②는 리그(스킨 메시)가 든 모델이 있을 때만 만든다 — 없으면 아래 StandIns가 대신(도형으로 바꾸지 않음)
-                bool Ready(EnemySpecies s) => grade != EnemyGrade.Mutant || HasRiggedModel(s, grade);
-                if (Ready(EnemySpecies.Wolf)) SetPrefab(roster, EnemySpecies.Wolf, grade, BuildBadger(EnemySpecies.Wolf, wolf, grade, warning));
-                if (Ready(EnemySpecies.LeopardCat)) SetPrefab(roster, EnemySpecies.LeopardCat, grade, BuildHare(EnemySpecies.LeopardCat, leopardCat, grade, warning));
-                if (Ready(EnemySpecies.Marten)) SetPrefab(roster, EnemySpecies.Marten, grade, BuildHare(EnemySpecies.Marten, marten, grade, warning));
-                if (Ready(EnemySpecies.Goral)) SetPrefab(roster, EnemySpecies.Goral, grade, BuildBoar(EnemySpecies.Goral, goral, grade, warning, stun));
-                if (Ready(EnemySpecies.Tiger)) SetPrefab(roster, EnemySpecies.Tiger, grade, BuildBoar(EnemySpecies.Tiger, tiger, grade, warning, stun));
-                if (Ready(EnemySpecies.Bear)) SetPrefab(roster, EnemySpecies.Bear, grade, BuildBoar(EnemySpecies.Bear, bear, grade, warning, stun));
-                if (Ready(EnemySpecies.Otter)) SetPrefab(roster, EnemySpecies.Otter, grade, BuildToad(EnemySpecies.Otter, otter, grade, warning, spit, puddle));
+                // ② · ③는 리그(스킨 메시)가 든 모델이 있을 때만 만든다 — 없으면 아래 StandIns가 대신(도형으로 바꾸지 않음)
+                bool Ready(EnemySpecies s) => grade == EnemyGrade.Animal || HasRiggedModel(s, grade);
+                bool e = grade == EnemyGrade.Evolved;
+                if (Ready(EnemySpecies.Wolf)) SetPrefab(roster, EnemySpecies.Wolf, grade, BuildBadger(EnemySpecies.Wolf, e ? badger : wolf, grade, warning));
+                if (Ready(EnemySpecies.LeopardCat)) SetPrefab(roster, EnemySpecies.LeopardCat, grade, BuildHare(EnemySpecies.LeopardCat, e ? hare : leopardCat, grade, warning));
+                if (Ready(EnemySpecies.Marten)) SetPrefab(roster, EnemySpecies.Marten, grade, BuildHare(EnemySpecies.Marten, e ? hare : marten, grade, warning));
+                if (Ready(EnemySpecies.Goral)) SetPrefab(roster, EnemySpecies.Goral, grade, BuildBoar(EnemySpecies.Goral, e ? boar : goral, grade, warning, stun));
+                if (Ready(EnemySpecies.Tiger)) SetPrefab(roster, EnemySpecies.Tiger, grade, BuildBoar(EnemySpecies.Tiger, e ? boar : tiger, grade, warning, stun));
+                if (Ready(EnemySpecies.Bear)) SetPrefab(roster, EnemySpecies.Bear, grade, BuildBoar(EnemySpecies.Bear, e ? boar : bear, grade, warning, stun));
+                if (Ready(EnemySpecies.Otter)) SetPrefab(roster, EnemySpecies.Otter, grade, BuildToad(EnemySpecies.Otter, e ? toad : otter, grade, warning, spit, puddle));
             }
             foreach ((EnemySpecies species, EnemySpecies standIn) in StandIns)
             {
-                SetPrefab(roster, species, EnemyGrade.Evolved, LoadPrefab(standIn, EnemyGrade.Evolved));
+                if (!HasRiggedModel(species, EnemyGrade.Evolved))
+                {
+                    Debug.LogWarning($"[EnemySetup] {species} ③: 리그가 든 모델이 없어(스킨 메시 없음) 같은 행동 {standIn} ③가 대신합니다.");
+                    SetPrefab(roster, species, EnemyGrade.Evolved, LoadPrefab(standIn, EnemyGrade.Evolved));
+                }
                 if (HasRiggedModel(species, EnemyGrade.Mutant)) continue;
                 Debug.LogWarning($"[EnemySetup] {species} ②: 리그가 든 모델이 없어(스킨 메시 없음) 같은 행동 {standIn} ②가 대신합니다.");
                 SetPrefab(roster, species, EnemyGrade.Mutant, LoadPrefab(standIn, EnemyGrade.Mutant));
@@ -196,7 +210,7 @@ namespace Game.EditorTools
             SuitShooterSetup.Run(roster, warning);
             EditorUtility.SetDirty(roster);
             AssetDatabase.SaveAssets();
-            Debug.Log("[EnemySetup] 적 13종(기존 6종 ①②③ + 새 7종 ①②, ③는 같은 행동 기존 종으로 대신) 프리팹 32개 · 구성 표: " + RosterPath);
+            Debug.Log("[EnemySetup] 적 13종(①②③, 새 7종 ③은 같은 행동 기존 종의 공격 · 동작) 프리팹 39개 · 구성 표: " + RosterPath);
             return roster;
         }
 
@@ -466,9 +480,12 @@ namespace Game.EditorTools
             if (grade == EnemyGrade.Evolved)
             {
                 // 두 발: 리깅 모델 + 동작(같은 텍스처 · 재질). 리깅 파일이 없으면 아래 정적 모델로
-                Material skin = LoadModelMaterial(entry.file);
+                // ③ 새 7종: EvolvedNew 폴더의 텍스처 — 재질은 기존 E와 같은 방식(금속/매끄러움 맵을 ORM에서 만든다, 털 · 가죽이라 금속감은 거의 뺀다)
+                bool evolvedNew = entry.rigged != null && entry.rigged.StartsWith(EnemyAnimationSetup.EvolvedNewFolder + "/");
+                Material skin = evolvedNew ? LoadModelMaterial(entry.file, EnemyAnimationSetup.EvolvedNewFolder, keepGivenMetallic: false) : LoadModelMaterial(entry.file);
                 if (skin != null && EnemyAnimationSetup.TryBuild(species, entry.file, entry.rigged, entry.size, entry.yaw, entry.offset, skin, tuning, body, out rig)) return true;
                 rig = default;
+                if (evolvedNew) return false; // 정적 모델 대신은 없다(리그 모델이 없으면 Run이 대역 프리팹을 쓴다)
             }
             else
             {

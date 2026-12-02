@@ -73,6 +73,32 @@ namespace Game.EditorTools
             }
 
             public bool ClearsTree(float x, float z) => DistanceTo(x, z) < ClearRadius;
+
+            /// <summary>점이 마을 자리(Reserve 팔각형) 안인가.</summary>
+            public bool InReserve(Vector2 point)
+            {
+                foreach ((Vector2 center, Vector2 right, Vector2 forward, Vector2 half) in Reserve())
+                {
+                    Vector2 d = point - center;
+                    if (Mathf.Abs(Vector2.Dot(d, right)) <= half.x && Mathf.Abs(Vector2.Dot(d, forward)) <= half.y) return true;
+                }
+                return false;
+            }
+
+            /// <summary>
+            /// 마을 바닥 오염 덜기(0~1): 마을 안(Radius - 4 m)은 1, 둘레 밖 FlatFade까지 0으로. 오염 토양 무게에 (1 - 0.85 × 이 값)을 곱한다
+            /// (오염 지대 안 마을 — 결정 2026-12-01 사용자: 바닥만 조금 덜 오염되게). 마을 밖은 꼭 0이라 다른 땅은 그대로.
+            /// </summary>
+            public float CleanAt(float x, float z) => 1f - Smooth01((DistanceTo(x, z) - (Radius - 4f)) / (FlatFade + 4f));
+
+            /// <summary>지역 배치(소품 · 바닥 장식)를 비우는 자리: 가운데 기준 반폭 Radius인 사각형 둘(길 방향 · 45°) = 팔각형.</summary>
+            public IEnumerable<(Vector2 center, Vector2 right, Vector2 forward, Vector2 half)> Reserve()
+            {
+                var half = new Vector2(Radius, Radius);
+                yield return (Center, Right, Forward, half);
+                Vector2 r45 = (Right + Forward).normalized, f45 = (Forward - Right).normalized;
+                yield return (Center, r45, f45, half);
+            }
         }
 
         public static VillageTuning LoadOrCreateTuning()
@@ -92,6 +118,8 @@ namespace Game.EditorTools
         {
             (float x, float z) = route.BesideAt(village.routeDistance, village.sideOffset);
             (float dx, float dz) = route.DirectionAt(village.routeDistance);
+            // 정문(마을 안 +x)이 길을 보게: 길 오른쪽 마을은 길 방향 기준 180° 돌린다(왼쪽은 예전 그대로)
+            if (village.sideOffset > 0f) { dx = -dx; dz = -dz; }
             var area = new Area
             {
                 Center = new Vector2(x, z),
@@ -112,8 +140,7 @@ namespace Game.EditorTools
         {
             Scene scene = SceneManager.GetActiveScene();
             GameObject worldRoot = GameObject.Find("World");
-            Terrain terrain = worldRoot != null ? worldRoot.GetComponentInChildren<Terrain>() : null;
-            if (scene.path != CurrentRun.WorldScene || worldRoot == null || terrain == null)
+            if (scene.path != CurrentRun.WorldScene || worldRoot == null || worldRoot.GetComponentInChildren<Terrain>() == null)
             {
                 Debug.LogError($"[VillageSetup] {CurrentRun.WorldScene}을 열고 실행하세요(World · Terrain이 있어야 합니다). 월드를 새로 만들려면 Tools/Game/Setup World.");
                 return;
@@ -128,13 +155,20 @@ namespace Game.EditorTools
                 return;
             }
             Area area = AreaOf(village, route);
+            // 마을이 서는 지형 타일(지역마다 하나) — 그 타일만 다시 칠한다
+            Terrain terrain = TileAt(worldRoot, area.Center, world, out int region);
+            if (terrain == null)
+            {
+                Debug.LogError($"[VillageSetup] 마을 자리({area.Center.x:0.0}, {area.Center.y:0.0})에 지형 타일이 없습니다. Tools/Game/Setup World로 다시 만드세요.");
+                return;
+            }
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
 
             Undo.RegisterCompleteObjectUndo(terrain.terrainData, "Setup Village terrain");
             Undo.RegisterCompleteObjectUndo(terrain.terrainData.alphamapTextures, "Setup Village terrain");
             Vector3 size = terrain.terrainData.size;
-            WorldSetup.FillTerrain(world, route, area, terrain.terrainData, terrain.transform.position.x, terrain.transform.position.z, size.x, size.z, size.y);
+            WorldSetup.FillTerrain(world, route, area, terrain.terrainData, terrain.transform.position.x, terrain.transform.position.z, size.x, size.z, size.y, region);
             EditorUtility.SetDirty(terrain.terrainData);
 
             int cleared = 0;
@@ -149,18 +183,54 @@ namespace Game.EditorTools
                     cleared++;
                 }
             }
+            // 지역 배치(죽은 나무 · 소품 · 독 웅덩이 등 바닥 장식) 중 마을 자리(Reserve) 안 것 — 가운데 점으로 잰다(Setup World는 발자국으로 건너뛴다)
+            int clearedProps = 0;
+            foreach (Transform regionRoot in worldRoot.transform)
+            {
+                if (!regionRoot.name.StartsWith("Region_")) continue;
+                foreach (string groupName in new[] { "Props", "GroundCover" })
+                {
+                    Transform holder = regionRoot.Find(groupName);
+                    if (holder == null) continue;
+                    for (int i = holder.childCount - 1; i >= 0; i--)
+                    {
+                        Transform piece = holder.GetChild(i);
+                        if (!area.InReserve(new Vector2(piece.position.x, piece.position.z))) continue;
+                        Undo.DestroyObjectImmediate(piece.gameObject);
+                        clearedProps++;
+                    }
+                }
+            }
 
             Transform old = worldRoot.transform.Find(RootName);
             if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
             Transform built = Build(village, area, world, route, terrain, worldRoot.transform, HudSetup.LoadOrCreateFontAsset());
-            built.SetSiblingIndex(Mathf.Min(worldRoot.transform.childCount - 1, terrain.transform.GetSiblingIndex() + 1));
+            built.SetSiblingIndex(Mathf.Min(worldRoot.transform.childCount - 1, worldRoot.transform.Find("Trees") != null ? worldRoot.transform.Find("Trees").GetSiblingIndex() + 1 : terrain.transform.GetSiblingIndex() + 1));
             Undo.RegisterCreatedObjectUndo(built.gameObject, "Setup Village");
 
             WorldSetup.UpdateNavMeshInPlace(worldRoot);
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[VillageSetup] 마을을 다시 세웠습니다(씬은 저장하지 않음) · 마을 안 나무 {cleared}그루 치움");
+            Debug.Log($"[VillageSetup] 마을을 다시 세웠습니다(씬은 저장하지 않음) · {terrain.name} · 마을 안 나무 {cleared}그루 · 지역 소품 · 바닥 장식 {clearedProps}개 치움");
+        }
+
+        /// <summary>World 아래 지형 타일 중 point(x, z)를 덮는 것과 그 지역 번호(Terrain = 0, Terrain_{id} = regions의 id).</summary>
+        internal static Terrain TileAt(GameObject worldRoot, Vector2 point, WorldTuning world, out int region)
+        {
+            region = 0;
+            foreach (Terrain tile in worldRoot.GetComponentsInChildren<Terrain>())
+            {
+                Vector3 min = tile.transform.position, size = tile.terrainData.size;
+                if (point.x < min.x || point.x >= min.x + size.x || point.y < min.z || point.y >= min.z + size.z) continue;
+                if (tile.name.StartsWith("Terrain_"))
+                {
+                    string id = tile.name.Substring("Terrain_".Length);
+                    for (int i = 0; i < world.regions.Length; i++) if (world.regions[i].id == id) region = i;
+                }
+                return tile;
+            }
+            return null;
         }
 
         /// <summary>마을 전체(울타리 · 정문 · 집 · 소품 · 모닥불 빛 · 주민)를 parent 아래 Village로 만든다. NavMesh를 굽기 전에 부른다.</summary>
@@ -241,6 +311,13 @@ namespace Game.EditorTools
                     Debug.LogWarning($"[VillageSetup] 울타리가 골짜기 밖(절벽)에 걸립니다: ({p.x:0}, {p.y:0})");
                     break;
                 }
+            }
+            // 평지 · 바닥 칠하기가 지형 타일 이음매를 넘으면 이웃 지역 타일(예: 도시)까지 바뀐다
+            for (int i = 1; i < world.regions.Length; i++)
+            {
+                float seam = world.TileStartZ(i, route);
+                if (Mathf.Abs(area.Center.y - seam) < village.radius + village.flatFade)
+                    Debug.LogWarning($"[VillageSetup] 마을 평지가 지형 타일 이음매(z {seam:0.0}, {world.regions[i].displayName} 시작)에 걸립니다: 가운데 z {area.Center.y:0.0}");
             }
         }
 

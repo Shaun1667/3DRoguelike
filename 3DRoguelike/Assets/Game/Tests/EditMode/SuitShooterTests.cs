@@ -131,6 +131,131 @@ namespace Game.Tests
             Assert.That(t.reloadTime, Is.GreaterThanOrEqualTo(2f), "재장전 = 때릴 틈");
         }
 
+        // ---------- ⑤ 수트 새 4종(2026-12-01): 곰 · 호랑이 · 멧돼지 · 여우 ----------
+
+        /// <summary>종 · 모델 파일 앞이름 · 모델 키(m, 늑대 ⑤ 1.85 기준) · 몸 반지름.</summary>
+        static readonly (EnemySpecies species, string file, float modelHeight, float radius)[] NewSuits =
+        {
+            (EnemySpecies.Bear, "Bear5", 2.035f, 0.42f), (EnemySpecies.Tiger, "Tiger5", 1.85f, 0.37f),
+            (EnemySpecies.Boar, "Boar5", 1.85f, 0.4f), (EnemySpecies.Fox, "Fox5", 1.758f, 0.33f),
+        };
+
+        static string SuitModelPath(string file) => $"Assets/Game/Art/Facility/Suits/{file}_Suit.fbx";
+        static GameObject SuitGuardPrefab(string file) => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/Enemies/{file}_Guard.prefab");
+
+        [Test]
+        public void NewSuitModels_HumanoidLikeWolf()
+        {
+            var wolf = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
+            string[] wolfBones = wolf.humanDescription.human.Select(h => h.humanName).OrderBy(n => n).ToArray();
+            foreach (var s in NewSuits)
+            {
+                string path = SuitModelPath(s.file);
+                var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+                Assert.That(importer, Is.Not.Null, path);
+                Assert.That((importer.animationType, importer.avatarSetup, importer.materialImportMode, importer.importAnimation, importer.optimizeGameObjects),
+                    Is.EqualTo((ModelImporterAnimationType.Human, ModelImporterAvatarSetup.CreateFromThisModel, ModelImporterMaterialImportMode.None, false, false)), s.file);
+                Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().Single();
+                Assert.That(avatar.isHuman && avatar.isValid, Is.True, $"{s.file} Humanoid 아바타");
+                Assert.That(importer.humanDescription.human.Select(h => h.humanName).OrderBy(n => n), Is.EqualTo(wolfBones), $"{s.file}: 늑대 ⑤와 같은 매핑(2 Chain Fingers)");
+            }
+            // 여우는 Blender에서 다시 내보낸 파일 — Hips 위에 Armature 노드가 하나 더 있어도 Hips가 매핑됨
+            var fox = AssetDatabase.LoadAssetAtPath<GameObject>(SuitModelPath("Fox5"));
+            Assert.That(fox.transform.Find("Armature/mixamorig:Hips"), Is.Not.Null);
+            Assert.That(((ModelImporter)AssetImporter.GetAtPath(SuitModelPath("Fox5"))).humanDescription.human.Single(h => h.humanName == "Hips").boneName, Is.EqualTo("mixamorig:Hips"));
+        }
+
+        [Test]
+        public void NewSuitGuards_SameShooterRifleAndControllerAsWolfGuard()
+        {
+            var wolfPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GuardPrefabPath);
+            var wolfController = (AnimatorController)wolfPrefab.GetComponentInChildren<Animator>(true).runtimeAnimatorController;
+            float wolfHeight = wolfPrefab.GetComponent<CapsuleCollider>().height;
+            BlendTree Tree(AnimatorController c) => (BlendTree)c.layers[0].stateMachine.states.First(st => st.state.name == ShooterAnim.LocomotionState).state.motion;
+            foreach (var s in NewSuits)
+            {
+                GameObject prefab = SuitGuardPrefab(s.file);
+                Assert.That(prefab, Is.Not.Null, $"{s.file}_Guard");
+                var shooter = prefab.GetComponent<Shooter>();
+                Assert.That(shooter.Grade, Is.EqualTo(EnemyGrade.Suit));
+                Assert.That(shooter.Tuning, Is.SameAs(Guard), "수치 = 늑대 경비병 그대로");
+                Animator animator = prefab.GetComponentInChildren<Animator>(true);
+                Assert.That(animator.avatar.isHuman && animator.avatar.isValid, Is.True);
+                Assert.That(AssetDatabase.GetAssetPath(animator.avatar), Is.EqualTo(SuitModelPath(s.file)), "제 모델 아바타");
+                Assert.That(shooter.Muzzle.parent.name, Is.EqualTo("Rifle"));
+                Assert.That(shooter.Muzzle.parent.parent, Is.SameAs(FindBone(animator, "mixamorig:RightHand")), "총은 오른손 뼈에");
+                Assert.That(shooter.Grip, Is.Not.Null);
+                Assert.That(shooter.Grip.LeftGrip, Is.Not.Null);
+                Assert.That(shooter.AimLine.enabled, Is.False);
+
+                float height = wolfHeight * s.modelHeight / 1.85f;
+                var capsule = prefab.GetComponent<CapsuleCollider>();
+                var agent = prefab.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                Assert.That((capsule.height, capsule.radius), Is.EqualTo((height, s.radius)).Using<(float, float)>((a, b) => Mathf.Abs(a.Item1 - b.Item1) < 1e-3f && Mathf.Abs(a.Item2 - b.Item2) < 1e-4f ? 0 : 1));
+                Assert.That((agent.height, agent.radius), Is.EqualTo((capsule.height, capsule.radius)), "NavMeshAgent = 콜라이더");
+                Assert.That(RenderedHeight(prefab), Is.EqualTo(height).Within(0.25f), $"{s.file} 키(자세에 따라 조금 낮음)");
+                Assert.That(shooter.Muzzle.parent.lossyScale.x, Is.EqualTo(height / 1.8f).Within(1e-3f), "총 크기 = 키 비례");
+
+                // 컨트롤러: 같은 클립(E06@ 리타게팅) · 같은 블렌드 자리 · 상체 레이어, 재생 빠르기만 키에 맞춤
+                var controller = (AnimatorController)animator.runtimeAnimatorController;
+                Assert.That(controller.name, Is.EqualTo($"{s.file}_Guard"));
+                Assert.That(Tree(controller).children.Select(c => c.motion), Is.EqualTo(Tree(wolfController).children.Select(c => c.motion)), "같은 E06@ 클립");
+                Assert.That(Tree(controller).children.Where(c => c.motion.name != "RifleWalk").Select(c => c.position),
+                    Is.EqualTo(Tree(wolfController).children.Where(c => c.motion.name != "RifleWalk").Select(c => c.position)), "달리기 · 뒷걸음 · 옆걸음 자리 = 같은 수치");
+                Assert.That(Tree(controller).children.Single(c => c.motion.name == "RifleWalk").position.y, Is.EqualTo(1.35f * height / 1.8f).Within(1e-3f), "걷기 자리 = 키 비례(발 미끄러짐)");
+                Assert.That(controller.layers.Select(l => (l.name, l.blendingMode, l.avatarMask, l.iKPass)), Is.EqualTo(wolfController.layers.Select(l => (l.name, l.blendingMode, l.avatarMask, l.iKPass))));
+                Assert.That(controller.layers[0].stateMachine.states.Select(st => (st.state.name, st.state.motion)),
+                    Is.EquivalentTo(wolfController.layers[0].stateMachine.states.Where(st => st.state.name != ShooterAnim.LocomotionState).Select(st => (st.state.name, st.state.motion))
+                        .Concat(controller.layers[0].stateMachine.states.Where(st => st.state.name == ShooterAnim.LocomotionState).Select(st => (st.state.name, st.state.motion)))));
+
+                // 재질: 늑대 경비병과 같은 방식(제 BaseColor · Normal · ORM 파생 맵 + 수트 줄 발광)
+                Material skin = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMaterial;
+                Assert.That(skin.name, Is.EqualTo($"{s.file}_Guard"));
+                Assert.That(skin.GetTexture("_BaseMap").name, Is.EqualTo($"{s.file}_BaseColor"));
+                Assert.That(skin.GetTexture("_MetallicGlossMap").name, Is.EqualTo($"{s.file}_MetallicSmoothness"));
+                Assert.That(skin.GetTexture("_OcclusionMap").name, Is.EqualTo($"{s.file}_Occlusion"));
+                Assert.That(skin.GetTexture("_EmissionMap").name, Is.EqualTo($"{s.file}_GlowMask"));
+                Assert.That(skin.IsKeywordEnabled("_EMISSION") && skin.globalIlluminationFlags == MaterialGlobalIlluminationFlags.RealtimeEmissive, Is.True);
+            }
+            Assert.That(SuitGuardPrefab("Bear5").GetComponent<CapsuleCollider>().height, Is.GreaterThan(wolfHeight), "곰이 가장 큼");
+            Assert.That(SuitGuardPrefab("Fox5").GetComponent<CapsuleCollider>().height, Is.LessThan(wolfHeight), "여우는 작음");
+        }
+
+        [Test]
+        public void Facility_FiveSuitSpecies_EqualWeights_OwnGuards_AllAppear()
+        {
+            var roster = AssetDatabase.LoadAssetAtPath<EnemyRoster>("Assets/Game/Data/EnemyRoster.asset");
+            EnemyRoster.Stage facility = roster.stages[3];
+            EnemySpecies[] five = { EnemySpecies.Wolf, EnemySpecies.Bear, EnemySpecies.Tiger, EnemySpecies.Boar, EnemySpecies.Fox };
+            Assert.That(facility.weights.Select(w => w.species), Is.EquivalentTo(five), "시설 = ⑤ 모델이 있는 5종");
+            Assert.That(facility.weights.Select(w => w.weight).Distinct().Count(), Is.EqualTo(1), "같은 무게");
+            Assert.That((facility.evolvedChance, facility.roadMixChance), Is.EqualTo((0.25f, 0.25f)), "③ 25% 섞기 그대로");
+            var guards = new HashSet<GameObject>();
+            foreach (EnemySpecies species in five)
+            {
+                GameObject prefab = roster.PrefabFor(new EnemyKind(species, EnemyGrade.Suit));
+                Assert.That(prefab.GetComponent<Shooter>().Tuning, Is.SameAs(Guard), $"{species}: 종별 수치 없음");
+                guards.Add(prefab);
+            }
+            Assert.That(guards.Count, Is.EqualTo(5), "종마다 제 경비병");
+            var wolfGuard = AssetDatabase.LoadAssetAtPath<GameObject>(GuardPrefabPath);
+            foreach (EnemyRoster.SpeciesEntry entry in roster.species)
+                if (!five.Contains(entry.species)) Assert.That(entry.suitPrefab, Is.SameAs(wolfGuard), $"{entry.species} ⑤ = 늑대 경비병(디버그 소환)");
+
+            // 여러 시드의 시설 던전 · 길 위 무리에 5종 ⑤가 모두 나오고, ③은 이 5종만 섞임
+            EnemyMix mix = roster.ToMix();
+            var seen = new HashSet<EnemyKind>();
+            for (uint seed = 1; seed <= 60; seed++)
+            {
+                IRandom random = new RunRandom(new RunSeed(seed)).Create(RandomPurpose.Enemy, 3);
+                foreach (EnemyPick pick in EnemyMixPlanner.Pick(mix, 3, EnemyPlace.Room, 8, random)) seen.Add(pick.Kind);
+                foreach (EnemyPick pick in EnemyMixPlanner.Pick(mix, 3, EnemyPlace.Road, 4, random)) seen.Add(pick.Kind);
+            }
+            foreach (EnemySpecies species in five) Assert.That(seen, Does.Contain(new EnemyKind(species, EnemyGrade.Suit)), $"{species} ⑤");
+            Assert.That(seen.Select(k => k.Species).Distinct(), Is.EquivalentTo(five));
+            Assert.That(seen.Where(k => k.Grade != EnemyGrade.Suit).Select(k => k.Grade).Distinct(), Is.EqualTo(new[] { EnemyGrade.Evolved }));
+        }
+
         // ---------- E-06 ----------
 
         [Test]

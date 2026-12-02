@@ -17,7 +17,7 @@ namespace Game.EditorTools
     /// → Humanoid · 모델 아바타 복사(Copy From Other Avatar) · 회전 · 높이는 포즈에 굽기(제자리), 표 <see cref="Clips"/>의 루프 · 앞뒤 이동 굽기.
     /// 재질: URP Lit(BaseColor · Normal · ORM에서 만든 금속/매끄러움 · 차폐 맵 — ForestPropSetup 방식) + 수트 발광(BaseColor의 밝은 청색 줄을 뽑은 마스크 × 발광 색).
     /// 총: 도형 미래형 소총(은색 + 청색 발광 줄, 총구 · 앞 손잡이 자리)을 오른손 뼈에 붙인다. 자리는 조준 동작(RifleAimingIdle) 첫 자세의 두 손으로 잰다. 왼손은 <see cref="HandGripIK"/>.
-    /// 다른 ⑤ 종 모델이 생기면 <see cref="Suits"/> 표의 그 종 줄에 모델 · 키 · 색을 넣는다(같은 Humanoid 동작 · 컨트롤러를 입힘). 지금은 모든 종의 ⑤ = 경비병(늑대 ⑤를 작게 · 색 바꿈).
+    /// 다른 ⑤ 종 모델은 <see cref="Suits"/> 표에 한 줄(모델 · 키 · 반지름 — 같은 Humanoid 동작 · 수치 · 재질 색). 2026-12-01: 늑대 · 곰 · 호랑이 · 멧돼지 · 여우, 그 밖의 종 ⑤ = 늑대 경비병.
     /// </summary>
     public static class SuitShooterSetup
     {
@@ -33,6 +33,8 @@ namespace Game.EditorTools
         internal const string RiflePath = "Assets/Game/Prefabs/Weapons/Weapon_SuitRifle.prefab";
         internal const string BulletPath = "Assets/Game/Prefabs/Enemies/EnemyBullet.prefab";
         internal const string AimLineMaterialPath = Folder + "/Materials/AimLine.mat";
+        internal const string SuitFolder = "Assets/Game/Art/Facility/Suits";
+        internal const string GuardPrefabFolder = "Assets/Game/Prefabs/Enemies";
 
         /// <summary>경비병 키(m) — E-06(2.3 m)보다 작게, 사람 크기.</summary>
         internal const float GuardHeight = 1.75f;
@@ -69,16 +71,40 @@ namespace Game.EditorTools
         internal const int ReloadEndFirstFrame = 60;
         internal const string UpperMaskPath = Folder + "/Controllers/UpperBody.mask";
 
-        /// <summary>
-        /// ⑤ 종 표: 종 → 모델(비면 늑대 ⑤ 경비병 프리팹이 대신). 새 ⑤ 모델 = 이 표의 그 줄에 파일을 넣고 Setup Test Room
-        /// (지금은 모두 경비병 — 2026-11-30 사용자 "다른 ⑤ 수트 모델은 나중에").
-        /// </summary>
-        internal static readonly (EnemySpecies species, string model)[] Suits =
+        /// <summary>⑤ 경비병 한 종: 모델 · 텍스처 앞이름(_BaseColor/_Normal/_ORM.png) · 게임 키(m) · 몸 반지름(콜라이더 · NavMeshAgent) · 프리팹 · 컨트롤러 · 재질.</summary>
+        internal readonly struct GuardModel
         {
-            (EnemySpecies.Badger, null), (EnemySpecies.Boar, null), (EnemySpecies.Hare, null), (EnemySpecies.Toad, null),
-            (EnemySpecies.RaccoonDog, null), (EnemySpecies.Fox, null), (EnemySpecies.Wolf, ModelPath), (EnemySpecies.LeopardCat, null),
-            (EnemySpecies.Marten, null), (EnemySpecies.Goral, null), (EnemySpecies.Tiger, null), (EnemySpecies.Bear, null), (EnemySpecies.Otter, null),
+            public GuardModel(EnemySpecies species, string model, string textures, float height, float radius, string prefab, string controller, string material)
+            {
+                this.species = species; this.model = model; this.textures = textures; this.height = height; this.radius = radius;
+                this.prefab = prefab; this.controller = controller; this.material = material;
+            }
+            public readonly EnemySpecies species;
+            public readonly string model, textures, prefab, controller, material;
+            public readonly float height, radius;
+        }
+
+        /// <summary>
+        /// ⑤ 경비병 표(2026-12-01 감독: 곰 · 호랑이 · 멧돼지 · 여우 ⑤ 수트 모델 추가 — Mixamo 자동 리깅, 같은 Humanoid 동작 E06@ · 같은 수치 GuardTuning · 같은 재질 색).
+        /// 키 = 늑대 경비병 1.75 m × (모델 키 ÷ 늑대 ⑤ 1.85 m): 곰 2.035 · 호랑이 1.85 · 멧돼지 1.85 · 여우 1.758 m. 반지름은 몸 폭에 맞춘 값(정한 것 Claude).
+        /// 표에 없는 종의 ⑤ 칸은 늑대 경비병(Guard_Suit)이 대신한다. 새 ⑤ 모델 = 이 표에 한 줄 + Setup Test Room.
+        /// </summary>
+        internal static readonly GuardModel[] Suits =
+        {
+            new GuardModel(EnemySpecies.Wolf, ModelPath, TextureFolder + "/Wolf5", GuardHeight, 0.35f, GuardPrefabPath, GuardControllerPath, MaterialFolder + "/Guard_Suit.mat"),
+            Guard(EnemySpecies.Bear, "Bear5", 2.035f, 0.42f),
+            Guard(EnemySpecies.Tiger, "Tiger5", 1.85f, 0.37f),
+            Guard(EnemySpecies.Boar, "Boar5", 1.85f, 0.4f),
+            Guard(EnemySpecies.Fox, "Fox5", 1.758f, 0.33f),
         };
+
+        /// <summary>Suits 폴더의 ⑤ 모델 한 줄(모델 키 → 게임 키는 늑대 ⑤ 1.85 m = 1.75 m 비율).</summary>
+        private static GuardModel Guard(EnemySpecies species, string file, float modelHeight, float radius) => new GuardModel(species,
+            $"{SuitFolder}/{file}_Suit.fbx", $"{SuitFolder}/Textures/{file}", GuardHeight * modelHeight / WolfModelHeight, radius,
+            $"{GuardPrefabFolder}/{file}_Guard.prefab", $"{SuitFolder}/Controllers/{file}_Guard.controller", $"{SuitFolder}/Materials/{file}_Guard.mat");
+
+        /// <summary>늑대 ⑤ 모델 키(m) — 다른 ⑤ 모델 키의 기준.</summary>
+        internal const float WolfModelHeight = 1.85f;
 
         /// <summary>붙인 모델에서 프리팹이 쓸 것.</summary>
         internal struct Rig
@@ -96,17 +122,30 @@ namespace Game.EditorTools
         public static bool Run(EnemyRoster roster, Material warning)
         {
             if (!PrepareArt()) return false;
+            EnsureFolder(SuitFolder, "Materials");
+            EnsureFolder(SuitFolder, "Controllers");
             ShooterTuning tuning = LoadOrCreateTuning();
             EnemyBullet bullet = BuildBullet();
-            GameObject prefab = BuildGuard(tuning, bullet, warning);
-            if (prefab == null) return false;
+            var prefabs = new Dictionary<EnemySpecies, GameObject>();
+            foreach (GuardModel g in Suits)
+            {
+                if (AssetImporter.GetAtPath(g.model) == null)
+                {
+                    Debug.LogWarning($"[SuitShooterSetup] {g.species} ⑤ 모델이 없습니다: {g.model} — 늑대 경비병이 대신");
+                    continue;
+                }
+                GameObject built = BuildGuard(g, tuning, bullet, warning);
+                if (built != null) prefabs[g.species] = built;
+            }
+            if (!prefabs.TryGetValue(EnemySpecies.Wolf, out GameObject wolf)) return false;
             if (roster != null)
             {
-                for (int i = 0; i < roster.species.Length; i++) roster.species[i].suitPrefab = prefab; // 종마다 ⑤ 모델이 생기면 Suits 표로 갈라짐
+                for (int i = 0; i < roster.species.Length; i++)
+                    roster.species[i].suitPrefab = prefabs.TryGetValue(roster.species[i].species, out GameObject own) ? own : wolf; // 제 ⑤ 모델이 없는 종 = 늑대 경비병
                 EditorUtility.SetDirty(roster);
             }
             AssetDatabase.SaveAssets();
-            Debug.Log($"[SuitShooterSetup] 경비병 {GuardPrefabPath} · 수치 {GuardTuningPath} · 총 {RiflePath} — 구성 표 ⑤ 칸 {roster?.species.Length ?? 0}종");
+            Debug.Log($"[SuitShooterSetup] 경비병 {prefabs.Count}종({string.Join(", ", prefabs.Keys)}) · 수치 {GuardTuningPath} · 총 {RiflePath} — 구성 표 ⑤ 칸 {roster?.species.Length ?? 0}종");
             return true;
         }
 
@@ -142,32 +181,33 @@ namespace Game.EditorTools
             return AssetDatabase.LoadAssetAtPath<ShooterTuning>(GuardTuningPath);
         }
 
-        private static GameObject BuildGuard(ShooterTuning tuning, EnemyBullet bullet, Material warning)
+        private static GameObject BuildGuard(GuardModel g, ShooterTuning tuning, EnemyBullet bullet, Material warning)
         {
-            Material skin = SuitMaterial("Guard_Suit", new Color(0.62f, 0.6f, 0.55f), new Color(1f, 0.5f, 0.12f), 2.2f);
-            var root = new GameObject("Guard_Suit");
+            if (g.model != ModelPath && ImportModel(g.model) == null) return null;
+            Material skin = SuitMaterial(System.IO.Path.GetFileNameWithoutExtension(g.material), new Color(0.62f, 0.6f, 0.55f), new Color(1f, 0.5f, 0.12f), 2.2f, g.textures, g.material);
+            var root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(g.prefab));
             var body = new GameObject("Body");
             body.transform.SetParent(root.transform, false);
-            RuntimeAnimatorController controller = BuildController(GuardControllerPath, GuardHeight, tuning.moveSpeed, tuning.retreatSpeed, tuning.strafeSpeed,
+            RuntimeAnimatorController controller = BuildController(g.controller, g.height, tuning.moveSpeed, tuning.retreatSpeed, tuning.strafeSpeed,
                 tuning.reloadTime, tuning.evolvedCorpseTime * DeathFallShare);
-            if (!AttachModel(body.transform, GuardHeight, skin, controller, out Rig rig))
+            if (!AttachModel(body.transform, g.height, skin, controller, out Rig rig, g.model))
             {
                 Object.DestroyImmediate(root);
                 return null;
             }
 
-            float diameter = 0.7f;
             var capsule = root.AddComponent<CapsuleCollider>();
             capsule.direction = 1;
-            capsule.height = GuardHeight;
-            capsule.radius = diameter * 0.5f;
-            capsule.center = new Vector3(0f, GuardHeight * 0.5f, 0f);
+            capsule.height = g.height;
+            capsule.radius = g.radius;
+            capsule.center = new Vector3(0f, g.height * 0.5f, 0f);
             var agent = root.AddComponent<NavMeshAgent>();
-            agent.radius = 0.35f;
-            agent.height = GuardHeight;
+            agent.radius = g.radius;
+            agent.height = g.height;
             agent.baseOffset = 0f;
             agent.enabled = false;
-            GameObject spawnWarning = TestRoomSetup.FlatMarker(root.transform, "SpawnWarning", PrimitiveType.Cylinder, Vector3.zero, new Vector3(1.2f, 0.005f, 1.2f), warning);
+            float ring = 1.2f * g.radius / 0.35f;
+            GameObject spawnWarning = TestRoomSetup.FlatMarker(root.transform, "SpawnWarning", PrimitiveType.Cylinder, Vector3.zero, new Vector3(ring, 0.005f, ring), warning);
             LineRenderer aim = BuildAimLine(root.transform, 0.03f);
 
             var health = root.AddComponent<Health>();
@@ -188,7 +228,7 @@ namespace Game.EditorTools
             fields.FindProperty("rigAnimator").objectReferenceValue = rig.animator;
             fields.ApplyModifiedPropertiesWithoutUndo();
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, GuardPrefabPath);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, g.prefab);
             Object.DestroyImmediate(root);
             return prefab;
         }
@@ -215,11 +255,12 @@ namespace Game.EditorTools
         /// Body 아래 Model(크기 · 위치) → 모델 인스턴스(Animator · 왼손 IK) + 오른손 총. T-포즈 발바닥~머리 끝을 height(m)에 맞춘다.
         /// 총 자리는 조준 동작 첫 자세의 두 손(오른손 = 손잡이, 왼손 = 앞 손잡이)으로 잰다.
         /// </summary>
-        internal static bool AttachModel(Transform body, float height, Material material, RuntimeAnimatorController controller, out Rig rig)
+        internal static bool AttachModel(Transform body, float height, Material material, RuntimeAnimatorController controller, out Rig rig, string modelPath = null)
         {
             rig = default;
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-            Avatar avatar = ModelAvatar();
+            modelPath = modelPath ?? ModelPath;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            Avatar avatar = ModelAvatar(modelPath);
             var riflePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RiflePath);
             AnimationClip aim = Clip("RifleAimingIdle");
             if (model == null || avatar == null || riflePrefab == null || aim == null) return false;
@@ -333,9 +374,9 @@ namespace Game.EditorTools
         }
 
         /// <summary>리깅 모델을 Humanoid(이 모델로 아바타)로. 동작 · 재질은 가져오지 않는다. 아바타가 사람형이 아니면 null.</summary>
-        private static Avatar ImportModel()
+        internal static Avatar ImportModel(string path = ModelPath)
         {
-            var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
+            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) return null;
             bool changed = importer.animationType != ModelImporterAnimationType.Human || importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel
                 || importer.importAnimation || importer.importCameras || importer.importLights || importer.optimizeGameObjects
                 || importer.materialImportMode != ModelImporterMaterialImportMode.None || importer.addCollider;
@@ -351,18 +392,18 @@ namespace Game.EditorTools
                 importer.addCollider = false;
                 importer.SaveAndReimport();
             }
-            Avatar avatar = ModelAvatar();
+            Avatar avatar = ModelAvatar(path);
             if (avatar == null || !avatar.isValid || !avatar.isHuman)
             {
-                Debug.LogWarning($"[SuitShooterSetup] Humanoid 아바타를 만들지 못했습니다: {ModelPath}");
+                Debug.LogWarning($"[SuitShooterSetup] Humanoid 아바타를 만들지 못했습니다: {path}");
                 return null;
             }
             return avatar;
         }
 
-        internal static Avatar ModelAvatar()
+        internal static Avatar ModelAvatar(string path = ModelPath)
         {
-            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
             {
                 if (asset is Avatar avatar) return avatar;
             }
@@ -601,9 +642,9 @@ namespace Game.EditorTools
         /// 수트 재질(URP Lit): BaseColor × tint · Normal · ORM(R 차폐 · G 거칠기 · B 금속)에서 만든 금속/매끄러움 · 차폐 맵 + 발광(BaseColor의 밝은 청색 줄 마스크 × glow × strength).
         /// 같은 텍스처를 경비병 · E-06이 색만 바꿔 쓴다.
         /// </summary>
-        internal static Material SuitMaterial(string name, Color tint, Color glow, float strength)
+        internal static Material SuitMaterial(string name, Color tint, Color glow, float strength, string texturePrefix = null, string materialPath = null)
         {
-            string prefix = $"{TextureFolder}/Wolf5";
+            string prefix = texturePrefix ?? $"{TextureFolder}/Wolf5";
             Texture2D baseColor = CitySetup.ConfigureTexture(prefix + "_BaseColor.png", srgb: true, 2048, normal: false, keepAlpha: false);
             Texture2D normal = CitySetup.ConfigureTexture(prefix + "_Normal.png", srgb: false, 2048, normal: true, keepAlpha: false);
             CitySetup.ConfigureTexture(prefix + "_ORM.png", srgb: false, 256, normal: false, keepAlpha: false);
@@ -619,7 +660,7 @@ namespace Game.EditorTools
                 return new Color32(v, v, v, 255);
             });
 
-            string path = $"{MaterialFolder}/{name}.mat";
+            string path = materialPath ?? $"{MaterialFolder}/{name}.mat";
             Material material = CitySetup.PropMaterial(path, baseColor, normal, metallic, occlusion);
             material.SetColor("_BaseColor", tint);
             material.SetTexture("_EmissionMap", mask);

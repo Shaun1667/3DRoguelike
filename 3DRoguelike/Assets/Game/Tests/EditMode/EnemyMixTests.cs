@@ -33,7 +33,7 @@ namespace Game.Tests
                 {
                     // 숲 던전 1(3-12, 결정 2026-11-30): 13종 ① 동물, ② Mutant 15%(길 위 포함). 앞 방은 돌진 4종 없음
                     new EnemyStage(ForestRooms, EnemyGrade.Animal, EnemyGrade.Mutant, 0.15f, 0.15f, ForestNear, 1, ForestRooms),
-                    // 도시 던전(결정 2026-12-01): 13종 ② Mutant, ③ E 뽑을 때 25%(길 위 포함)는 제 ③ 모델이 있는 6종만
+                    // 도시 던전(결정 2026-12-01): 13종 ② Mutant, ③ E 뽑을 때 25%(길 위 포함)는 제 ③ 모델이 있는 종만(2026-12-01부터 13종 전부)
                     new EnemyStage(CityRooms, EnemyGrade.Mutant, EnemyGrade.Evolved, 0.25f, 0.25f, null, 0, CityRoad, CityEvolved),
                     new EnemyStage(new[] { (EnemySpecies.Badger, 2), (EnemySpecies.Hare, 1), (EnemySpecies.Boar, 2), (EnemySpecies.Toad, 2) }, 0.5f),
                 });
@@ -60,10 +60,11 @@ namespace Game.Tests
             (EnemySpecies.Boar, 1), (EnemySpecies.Goral, 1), (EnemySpecies.Tiger, 1), (EnemySpecies.Bear, 1),
         };
 
-        /// <summary>제 ③ E 모델이 있는 종(도시에서 ③으로 섞일 수 있는 종).</summary>
+        /// <summary>제 ③ E 모델이 있는 종(도시에서 ③으로 섞일 수 있는 종) — 2026-12-01 새 7종 ③ 모델로 13종 전부.</summary>
         internal static readonly EnemySpecies[] CityEvolved =
         {
             EnemySpecies.Badger, EnemySpecies.Boar, EnemySpecies.Hare, EnemySpecies.Toad, EnemySpecies.RaccoonDog, EnemySpecies.Fox,
+            EnemySpecies.Wolf, EnemySpecies.LeopardCat, EnemySpecies.Marten, EnemySpecies.Goral, EnemySpecies.Tiger, EnemySpecies.Bear, EnemySpecies.Otter,
         };
 
         internal static readonly (EnemySpecies, int)[] ForestNear =
@@ -234,7 +235,7 @@ namespace Game.Tests
                 Assert.That(picks.Count(p => p.Kind.Species == rare) / (float)picks.Count, Is.GreaterThan(0f).And.LessThan(0.05f), $"{rare}는 드물게");
         }
 
-        /// <summary>도시: ③ E는 간간히(뽑은 횟수의 10~20%, 숲 ② 15%와 비슷하게), 제 ③ 모델이 있는 6종만. ① 동물 · ⑤ 수트는 없다.</summary>
+        /// <summary>도시: ③ E는 간간히(뽑은 횟수의 약 25%), 제 ③ 모델이 있는 종만(2026-12-01부터 13종 전부). ① 동물 · ⑤ 수트는 없다.</summary>
         [TestCase(EnemyPlace.Room)]
         [TestCase(EnemyPlace.Road)]
         public void CityStage_EvolvedOccasional_OnlySpeciesWithOwnModel(EnemyPlace place)
@@ -244,8 +245,8 @@ namespace Game.Tests
             float share = evolved.Count / (float)picks.Count;
 
             Assert.That(picks.All(p => p.Kind.Grade == EnemyGrade.Mutant || p.Kind.Grade == EnemyGrade.Evolved), Is.True);
-            Assert.That(share, Is.InRange(0.10f, 0.20f), $"{share:0.000} of {picks.Count}");
-            Assert.That(evolved.Select(p => p.Kind.Species).Distinct(), Is.EquivalentTo(CityEvolved), "③은 제 모델이 있는 6종 모두, 그 밖은 없음");
+            Assert.That(share, Is.InRange(0.20f, 0.30f), $"{share:0.000} of {picks.Count}");
+            Assert.That(evolved.Select(p => p.Kind.Species).Distinct(), Is.EquivalentTo(CityEvolved), "③은 제 모델이 있는 13종 모두, 그 밖은 없음");
             // 섞일 수 있는 종 안에서는 뽑을 때 25%
             List<EnemyPick> capable = picks.Where(p => CityEvolved.Contains(p.Kind.Species)).ToList();
             Assert.That(capable.Count(p => p.Kind.Grade == EnemyGrade.Evolved) / (float)capable.Count, Is.EqualTo(0.25f).Within(0.03f));
@@ -303,7 +304,7 @@ namespace Game.Tests
         }
 
         [TestCase(0, 0f)]
-        [TestCase(1, 0.15f)] // 도시: 제 ③ 모델 6종에만 25% → 전체 약 15%
+        [TestCase(1, 0.25f)] // 도시: 제 ③ 모델 13종 전부에 25%(2026-12-01 전에는 6종만 → 약 15%)
         [TestCase(2, 0.5f)]
         public void EvolvedShare_MatchesStage(int stage, float expected)
         {

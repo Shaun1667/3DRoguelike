@@ -478,7 +478,10 @@ namespace Game.Tests
             Assert.That(tuning.TreeDensityAt(city.startDistance + city.blendDistance), Is.EqualTo(0f));
             Assert.That(tuning.RegionAt(200f), Is.EqualTo(0));
             Assert.That(tuning.RegionAt(600f), Is.EqualTo(1));
-            Assert.That(AssetDatabase.LoadAssetAtPath<VillageTuning>("Assets/Game/Data/VillageTuning.asset").placeInWorld, Is.False, "마을은 나중에 다시 배치(결정 2026-11-25, 사용자)");
+            // 마을: 2026-11-25 월드를 줄이며 끔 → 2026-12-01(사용자) 오염 지대에 다시 배치 — 자리는 Village_InPollutedZone
+            VillageTuning village = AssetDatabase.LoadAssetAtPath<VillageTuning>("Assets/Game/Data/VillageTuning.asset");
+            Assert.That(village.placeInWorld, Is.True, "마을은 오염 지대에 다시 배치(결정 2026-12-01, 사용자)");
+            Assert.That(tuning.RegionAt(village.routeDistance), Is.Not.EqualTo(0).And.Not.EqualTo(1), "숲 · 도시에는 마을이 없다");
 
             // 길가 지형 레이어 4개 · 프리팹이 있고, 건물은 보도 밖 · 소품은 비운 길 밖 · 경계 벽 안
             Assert.That(city.groundLayers.Length, Is.EqualTo(4));
@@ -599,6 +602,69 @@ namespace Game.Tests
             Assert.That(tuning.HasSkyTints, Is.True);
         }
 
+
+        /// <summary>
+        /// E-07 마을은 오염 지대(지역 3) 길 옆에 선다(결정 2026-12-01 사용자 "오염된 숲 월드맵에 이전에 있던 마을을 배치").
+        /// 마을 범위 · 평지는 오염 지대 지형 타일 안(도시 · 시설 타일은 그대로), 울타리는 골짜기 안, 길 위 무리가 나타나는 자리는 적 막기 범위(NavMesh 구멍) 밖,
+        /// 던전 입구 · 오염 범위 · 관문 고개와 안 겹치고, 길이 정문 앞을 지난다.
+        /// </summary>
+        [Test]
+        public void Village_InPollutedZone()
+        {
+            var tuning = AssetDatabase.LoadAssetAtPath<WorldTuning>("Assets/Game/Data/WorldTuning.asset");
+            var village = AssetDatabase.LoadAssetAtPath<VillageTuning>("Assets/Game/Data/VillageTuning.asset");
+            WorldRoute route = tuning.ToRoute();
+            int polluted = -1;
+            for (int i = 0; i < tuning.regions.Length; i++) if (tuning.regions[i].id == "Polluted") polluted = i;
+            Assert.That(polluted, Is.GreaterThan(0));
+            WorldTuning.Region region = tuning.regions[polluted];
+            float regionEnd = tuning.RegionEnd(polluted, route.Length);
+
+            Assert.That(village.placeInWorld, Is.True);
+            Assert.That(tuning.RegionAt(village.routeDistance), Is.EqualTo(polluted), "마을은 오염 지대");
+            Assert.That(village.routeDistance - village.radius, Is.GreaterThan(region.startDistance + region.blendDistance), "섞는 거리 뒤");
+            Assert.That(village.routeDistance + village.radius, Is.LessThan(regionEnd - region.layoutMargin.y));
+
+            (float cx, float cz) = route.BesideAt(village.routeDistance, village.sideOffset);
+            float reach = village.radius + village.flatFade; // 평지 · 바닥 칠하기가 닿는 거리
+            Assert.That(cz - reach, Is.GreaterThan(tuning.TileStartZ(polluted, route)), "도시 타일(z " + tuning.TileStartZ(polluted, route) + ")은 그대로");
+            Assert.That(cz + reach, Is.LessThan(tuning.TileStartZ(polluted + 1, route)), "시설 타일은 그대로");
+            float Distance((float x, float z) p) => (float)System.Math.Sqrt((p.x - cx) * (p.x - cx) + (p.z - cz) * (p.z - cz));
+
+            // 길 위 무리: 나타나는 자리(가운데 ± encounterSpread)가 적 막기 범위(울타리 + safeZoneEnemyMargin) 밖 1 m 더, 마을 범위 + 퍼짐 밖
+            float keepOut = village.fenceRadius + village.safeZoneEnemyMargin;
+            for (int i = 0; i < tuning.encounters.Length; i++)
+            {
+                float d = Distance(route.BesideAt(tuning.encounters[i].routeDistance, tuning.encounters[i].sideOffset));
+                Assert.That(d - tuning.encounterSpread, Is.GreaterThanOrEqualTo(keepOut + 1f), $"무리 {i + 1}(길 {tuning.encounters[i].routeDistance} m)");
+                Assert.That(d, Is.GreaterThanOrEqualTo(village.radius + tuning.encounterSpread), $"무리 {i + 1}");
+            }
+            // 던전 입구(+ 오염 토양 범위) · 관문 고개
+            float pollutedReach = tuning.pollutedRadius + tuning.pollutedEdgeNoise + tuning.pollutedFade;
+            for (int i = 0; i < tuning.dungeons.Length; i++)
+            {
+                Assert.That(Distance(route.BesideAt(tuning.dungeons[i].routeDistance, tuning.dungeons[i].sideOffset)), Is.GreaterThanOrEqualTo(village.radius + pollutedReach), $"던전 {i + 1} 입구");
+                Assert.That(Distance(route.PointAt(tuning.GateDistance(i))), Is.GreaterThanOrEqualTo(village.radius + tuning.passLength + tuning.passBlend), $"관문 {i + 1}");
+            }
+            // 길가 표지 · 검문소(고정 자리)는 마을 범위 밖
+            if (region.landmarks != null)
+                foreach (WorldTuning.RoadsideProp piece in region.landmarks)
+                    Assert.That(Distance(route.BesideAt(piece.routeDistance, piece.side)), Is.GreaterThan(village.radius + 2f), piece.id);
+
+            // 울타리는 골짜기 안(절벽에서 2 m 안쪽), 경계 보이지 않는 벽 안
+            for (int k = 0; k < 72; k++)
+            {
+                double a = k * System.Math.PI * 2.0 / 72.0;
+                float x = cx + (float)System.Math.Cos(a) * village.fenceRadius, z = cz + (float)System.Math.Sin(a) * village.fenceRadius;
+                float d = route.DistanceFrom(x, z, out float along);
+                Assert.That(d, Is.LessThanOrEqualTo(tuning.ValleyHalfWidthAt(along) - 2f), $"울타리 ({x:0}, {z:0})");
+                Assert.That(d, Is.LessThan(region.boundaryHalfWidth));
+            }
+            // 길이 정문 앞을 지난다: 정문 줄(길 쪽 gateLineX)은 길 밖, 길에서 10 m 안
+            float gateToPath = System.Math.Abs(village.sideOffset) - village.gateLineX;
+            Assert.That(gateToPath, Is.GreaterThan(tuning.pathHalfWidth + 1f), "길은 울타리 밖");
+            Assert.That(gateToPath, Is.LessThanOrEqualTo(10f), "길 옆에 붙은 정문");
+        }
 
         /// <summary>지역 섞기 규칙(표 값과 무관): 시작 전 0, 섞는 거리 끝 1, 세 지역이면 뒤 지역이 앞 지역을 덮는다.</summary>
         [Test]

@@ -7,7 +7,7 @@ namespace Game
     /// 월드 가운데 E-07 마을(우호적 · 전투 없는 안전 지대, 결정 2026-11-18 사용자): 자리 · 바닥 · 울타리 · 집 · 소품 · 주민 배치.
     /// 메뉴 Tools/Game/Setup World가 월드를 세울 때 이 값으로 마을도 세우고, Tools/Game/Setup Village는 열린 World 씬의 마을만 다시 세운다.
     /// 자리는 진행 길 거리(routeDistance)와 길 옆 거리(sideOffset, +면 나아가는 방향 오른쪽)로 정한다(WorldTuning과 같은 방식).
-    /// 마을 안 좌표(Vector2)는 마을 가운데 기준 (x = 길 방향 오른쪽, y = 길이 나아가는 방향) m. 집은 VARCO 모델(houseModels, 2026-11-18), 울타리 · 정문 · 소품은 회색 도형, 주민은 정지.
+    /// 마을 안 좌표(Vector2)는 마을 가운데 기준 (x = 길 쪽(정문), y = x에서 반시계 90°) m — 길 왼쪽(sideOffset < 0)이면 x = 길 방향 오른쪽 · y = 길이 나아가는 방향, 오른쪽이면 180° 돌린 것. 집은 VARCO 모델(houseModels, 2026-11-18), 울타리 · 정문 · 소품은 회색 도형, 주민은 정지.
     /// 대화 · 상점 · 이야기 조각은 나중에 주민(Villager)과 이 표에 붙인다.
     /// </summary>
     [CreateAssetMenu(menuName = "Game/Village Tuning")]
@@ -83,18 +83,18 @@ namespace Game
             public string species;
             [Tooltip("마을 안 자리(m)")]
             public Vector2 position;
-            [Tooltip("보는 방향(도, 마을 기준 0 = 길이 나아가는 쪽, 90 = 길 쪽)")]
+            [Tooltip("보는 방향(도, 마을 기준 0 = +y, 90 = 길 쪽(+x))")]
             public float yaw;
         }
 
         [Header("자리")]
-        [Tooltip("월드에 마을을 둔다. 끄면 Setup World가 마을(지형 평지 · 나무 치우기 · 집 · 주민 · 안전 지대)을 빼고 세운다 — 켜고 routeDistance · sideOffset을 맞춘 뒤 Setup World. 결정 2026-11-25(사용자): 나중에 다시 배치")]
+        [Tooltip("월드에 마을을 둔다. 끄면 Setup World가 마을(지형 평지 · 나무 · 지역 소품 치우기 · 집 · 주민 · 안전 지대)을 빼고 세운다 — 켜고 routeDistance · sideOffset을 맞춘 뒤 Setup World. 결정 2026-11-25(사용자): 월드를 줄이며 끔 → 2026-12-01(사용자): 오염 지대에 다시 배치")]
         public bool placeInWorld = true;
         public string displayName = "숲속 마을";
-        [Tooltip("길 시작에서 마을 가운데까지 길 거리(m). 2지역(관문 1 뒤) 가운데 — 적 무리 465 m · 520 m 사이")]
-        [Min(0f)] public float routeDistance = 488f;
-        [Tooltip("길 가운데에서 마을 가운데까지 옆 거리(m). -면 왼쪽. 길이 마을 동쪽 입구 앞을 지나간다")]
-        public float sideOffset = -22f;
+        [Tooltip("길 시작에서 마을 가운데까지 길 거리(m). 오염 지대(관문 2 뒤) 길이 북서로 꺾인 뒤 — 적 무리 830 m · 880 m 사이(2026-12-01)")]
+        [Min(0f)] public float routeDistance = 860f;
+        [Tooltip("길 가운데에서 마을 가운데까지 옆 거리(m). -면 왼쪽. 마을은 정문(마을 안 +x)이 길을 보게 놓인다(+면 길 방향 기준 180° 돌림) — 길이 정문 앞을 지나간다")]
+        public float sideOffset = 24f;
         [Tooltip("마을 범위 반지름(m). 이 안은 평평한 흙바닥 · 나무 없음 · 적 무리 · 던전 입구 · 오염 지대가 없어야 한다")]
         [Min(5f)] public float radius = 28f;
         [Tooltip("마을 둘레 밖으로 땅이 원래 굴곡으로 돌아가는 거리(m)")]

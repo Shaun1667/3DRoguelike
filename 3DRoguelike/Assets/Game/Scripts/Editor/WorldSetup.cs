@@ -56,7 +56,8 @@ namespace Game.EditorTools
 
             var root = new GameObject("World");
             Ground ground = BuildTerrains(tuning, route, villageArea, root.transform);
-            Terrain terrain = ground.Tiles[0]; // 숲(첫 지역) 타일 — 마을 · 입구가 여기에 선다
+            // 마을이 서는 타일(2026-12-01부터 오염 지대) — 마을 높이는 이 타일에서 잰다
+            Terrain terrain = villageArea != null ? ground.At(villageArea.Center.y) : ground.Tiles[0];
             var sites = new List<Vector3>();
 
             Transform[] entrances = new Transform[tuning.dungeons.Length];
@@ -80,7 +81,7 @@ namespace Game.EditorTools
             BuildTrees(tuning, route, ground, root.transform, sites, entrances, villageArea);
             if (villageArea != null) VillageSetup.Build(village, villageArea, tuning, route, terrain, root.transform, font); // 마을 집 · 울타리 · 주민도 NavMesh에 구멍을 낸다
             var regionLayouts = new List<(Layout layout, Transform root, int index)>();
-            int regionProps = BuildRegionLayouts(tuning, route, ground, root.transform, regionLayouts);
+            int regionProps = BuildRegionLayouts(tuning, route, ground, root.transform, regionLayouts, villageArea);
 
             // 관문을 세우기 전에 굽는다 — 관문이 열리면 지나갈 길이 이미 NavMesh에 있게
             BakeNavMesh(root);
@@ -517,6 +518,7 @@ namespace Game.EditorTools
             // 오염 지대: 바닥 전체에 오염 토양 얼룩(숲은 0이라 그대로)
             if (regionPollution > 0f)
                 pollution = Mathf.Max(pollution, Smooth01((Mathf.PerlinNoise(x * 0.035f + 700f, z * 0.035f + 700f) - 0.3f) / 0.35f) * regionPollution);
+            if (village != null) pollution *= 1f - 0.85f * village.CleanAt(x, z); // 오염 지대 안 마을 바닥은 덜 오염(마을 밖은 그대로)
             polluted = rest * pollution;
 
             float ground = rest - polluted;
@@ -1051,7 +1053,7 @@ namespace Game.EditorTools
         }
 
         /// <returns>놓은 프리팹 수(모든 지역)</returns>
-        private static int BuildRegionLayouts(WorldTuning tuning, WorldRoute route, Ground ground, Transform parent, List<(Layout layout, Transform root, int index)> built)
+        private static int BuildRegionLayouts(WorldTuning tuning, WorldRoute route, Ground ground, Transform parent, List<(Layout layout, Transform root, int index)> built, VillageSetup.Area village = null)
         {
             int total = 0;
             for (int i = 0; i < tuning.regions.Length; i++)
@@ -1062,7 +1064,7 @@ namespace Game.EditorTools
                 if (pieces == 0 && region.boundaryHalfWidth <= 0f) continue;
                 var root = new GameObject($"Region_{region.id}").transform;
                 root.SetParent(parent, false);
-                total += BuildRegion(tuning, route, ground, root, i, parent.Find("Trees"), out Layout layout);
+                total += BuildRegion(tuning, route, ground, root, i, parent.Find("Trees"), village, out Layout layout);
                 built.Add((layout, root, i));
             }
             return total;
@@ -1072,7 +1074,7 @@ namespace Game.EditorTools
         /// 지역 하나의 배치(고정 시드 layoutSeed): 앞 관문 검문소(gateProps) → 지역 끝 막기(endProps) → 길가 건물 줄(streetRows, 길 양옆, 정면이 길) →
         /// 길 위 · 옆 소품(props, 길 가운데 clearLaneHalfWidth는 비움) → 경계 보이지 않는 벽. 먼저 놓인 것과 겹치면 건너뛴다.
         /// </summary>
-        private static int BuildRegion(WorldTuning tuning, WorldRoute route, Ground ground, Transform root, int index, Transform trees, out Layout built)
+        private static int BuildRegion(WorldTuning tuning, WorldRoute route, Ground ground, Transform root, int index, Transform trees, VillageSetup.Area village, out Layout built)
         {
             WorldTuning.Region r = tuning.regions[index];
             float regionEnd = tuning.RegionEnd(index, route.Length);
@@ -1082,6 +1084,14 @@ namespace Game.EditorTools
             built = layout;
 
             ReserveSites(tuning, route, layout, r.startDistance, regionEnd);
+            // 마을(E-07) 자리: 이 지역에 있으면 소품 · 바닥 장식이 오지 않게(난수는 쓰지 않아 다른 자리는 그대로). 경계 바위산은 울타리 밖 골짜기 가장자리라 그대로
+            if (village != null)
+            {
+                route.DistanceFrom(village.Center.x, village.Center.y, out float villageAlong);
+                if (villageAlong >= r.startDistance && villageAlong <= regionEnd)
+                    foreach ((Vector2 center, Vector2 right, Vector2 forward, Vector2 half) in village.Reserve())
+                        layout.Taken.Add(new Footprint { Center = center, Right = right, Forward = forward, Half = half });
+            }
             layout.SiteReserveCount = layout.Taken.Count; // 여기까지 = 입구 건물 · 관문 벽(경계 바위는 cliffClearHalfWidth로 따로 비움)
             if (r.siteClearRadius > 0f) ReserveClearings(tuning, route, layout, index, regionEnd, trees);
             int gate = tuning.GateBefore(index);

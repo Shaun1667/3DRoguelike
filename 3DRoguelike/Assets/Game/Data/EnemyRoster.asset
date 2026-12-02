@@ -26,7 +26,7 @@ MonoBehaviour:
     mutantPrefab: {fileID: 2011652564167693353, guid: 96c9221b31a0b4840a1b357aff478e14, type: 3}
     evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
     animalPrefab: {fileID: 309501815146164708, guid: c7745ed64e606cc46a2393329d92adb7, type: 3}
-    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
+    suitPrefab: {fileID: 6871175406536456056, guid: 522383f805481174690de8485d6bea2c, type: 3}
     slots: 2
     groupMin: 1
     groupMax: 1
@@ -62,14 +62,14 @@ MonoBehaviour:
     mutantPrefab: {fileID: 3600401905312703506, guid: 06618e67422230e44a7ab8de8864da64, type: 3}
     evolvedPrefab: {fileID: 2138510364249525619, guid: 923e9add5ce05844596d3d820956d47d, type: 3}
     animalPrefab: {fileID: 2783136540794948213, guid: d9ca15b2b06b6014fa4e121d1b7c70fe, type: 3}
-    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
+    suitPrefab: {fileID: 5815224746932817001, guid: 2ce06b0424518534b86078577f25f0c5, type: 3}
     slots: 1
     groupMin: 1
     groupMax: 1
     groupSpread: 0
   - species: 6
     mutantPrefab: {fileID: 1226826529654045684, guid: 054ddcd9060640149abca19959243849, type: 3}
-    evolvedPrefab: {fileID: 6290726416497535157, guid: 8b74061a796c5004fa6d8068844c643b, type: 3}
+    evolvedPrefab: {fileID: 2922459789273457625, guid: 08d814c341671d8499b272a64f173287, type: 3}
     animalPrefab: {fileID: 8899848330484475548, guid: 33addb4ae7f363741aedf48ceff5c4be, type: 3}
     suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 2
@@ -78,7 +78,7 @@ MonoBehaviour:
     groupSpread: 1.6
   - species: 7
     mutantPrefab: {fileID: 2447973296144616613, guid: 510809ac9746e1a47a1356e7db788f90, type: 3}
-    evolvedPrefab: {fileID: 4746364227430402595, guid: 65962eff3c3efe24c81a3bb9384dc263, type: 3}
+    evolvedPrefab: {fileID: 4776609471265355049, guid: e96ce57278eeff445bc532780f3f4f9f, type: 3}
     animalPrefab: {fileID: 6444799495440369591, guid: 592dd66d5fb27d445aa1676eb870cf85, type: 3}
     suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
@@ -87,7 +87,7 @@ MonoBehaviour:
     groupSpread: 0
   - species: 8
     mutantPrefab: {fileID: 7711573935204580936, guid: fb742cc6292bf224a9d3a872582c969a, type: 3}
-    evolvedPrefab: {fileID: 4746364227430402595, guid: 65962eff3c3efe24c81a3bb9384dc263, type: 3}
+    evolvedPrefab: {fileID: 3022724769595531619, guid: 9e362b0c61e3add4bba20eb4efcb3257, type: 3}
     animalPrefab: {fileID: 8094568869883776238, guid: 7d562edc81f64944b86fca2bfc3af24b, type: 3}
     suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
@@ -96,7 +96,7 @@ MonoBehaviour:
     groupSpread: 1.2
   - species: 9
     mutantPrefab: {fileID: 5876746569343056196, guid: f0e853dc3633617478a57b95fe0aabae, type: 3}
-    evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
+    evolvedPrefab: {fileID: 4917009081288037292, guid: 7120235e7162a444c8d47a9c74022442, type: 3}
     animalPrefab: {fileID: 4502989748484241642, guid: b67e08f80db50f14c8e2c9b5d2c5d04b, type: 3}
     suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 2
@@ -105,25 +105,25 @@ MonoBehaviour:
     groupSpread: 0
   - species: 10
     mutantPrefab: {fileID: 7988621600486162337, guid: 61a42f966ea751f488c9c98d3f11b615, type: 3}
-    evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
+    evolvedPrefab: {fileID: 3281202331957889541, guid: a9e25d6d3eba8f34f983cf52d9ff28ab, type: 3}
     animalPrefab: {fileID: 3195353837061148382, guid: 97c6ae3e20dcf3b4abf0cfe40c86031d, type: 3}
-    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
+    suitPrefab: {fileID: 6699553804849554087, guid: 5847cc29cf1435e45a300d8b7e74f1e4, type: 3}
     slots: 3
     groupMin: 1
     groupMax: 1
     groupSpread: 0
   - species: 11
     mutantPrefab: {fileID: 5887800446903301407, guid: c91984eb21ecfe74caa4ec53d55de46f, type: 3}
-    evolvedPrefab: {fileID: 7511969412095952143, guid: a9da5f5c1e7f8e247bcfda962621bfb2, type: 3}
+    evolvedPrefab: {fileID: 6579751926672593722, guid: 22dc22fcc5f44364ab344806adcec468, type: 3}
     animalPrefab: {fileID: 3050928480164503007, guid: 16ff384ef6d0d24468f01d73b3be1a16, type: 3}
-    suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
+    suitPrefab: {fileID: 569210851168090374, guid: 8300c69dfc433e34b8dcdec7dd77f99d, type: 3}
     slots: 3
     groupMin: 1
     groupMax: 1
     groupSpread: 0
   - species: 12
     mutantPrefab: {fileID: 8942779386508990796, guid: a6ef2ab3655fc534faaff0cde1743e3e, type: 3}
-    evolvedPrefab: {fileID: 1519206505793023915, guid: ea4328512f0ff414bbaee22bdcb7a022, type: 3}
+    evolvedPrefab: {fileID: 7137648397538288634, guid: d758cdbd105974c4cb4afa0504c72e92, type: 3}
     animalPrefab: {fileID: 7075972141503900496, guid: b221ff3db0a8a204f8e0ee5a5feadc59, type: 3}
     suitPrefab: {fileID: 8823328574689419570, guid: 805b3716d6e878f4ea950b335cb1c15e, type: 3}
     slots: 1
@@ -277,7 +277,7 @@ MonoBehaviour:
       weight: 1
     healthScale: 0
     damageScale: 0
-    mixSpecies: 000000000100000002000000030000000400000005000000
+    mixSpecies: 000000000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c000000
   - name: "\uC624\uC5FC \uC9C0\uB300 \uB358\uC804 (+ \uADF8 \uC55E \uAE38) \u2014
       \u2461 Mutant \uC804\uBD80"
     mainGrade: 0
@@ -324,13 +324,15 @@ MonoBehaviour:
     evolvedChance: 0.25
     roadMixChance: 0.25
     weights:
-    - species: 0
-      weight: 3
-    - species: 5
-      weight: 3
+    - species: 6
+      weight: 2
+    - species: 11
+      weight: 2
+    - species: 10
+      weight: 2
     - species: 1
       weight: 2
-    - species: 3
+    - species: 5
       weight: 2
     nearRoomDistance: 0
     nearWeights: []

@@ -115,7 +115,8 @@ namespace Game.EditorTools
             var list = new List<Sequence>();
             float fall = tuning.evolvedCorpseTime * DeathFallShare;
             Part death = Fall(P(DeathBack, 20, 84, fall));
-            switch (species)
+            // 동작 표는 행동(수치 에셋 종류)으로 고른다 — 새 7종 ③(EvolvedNew)은 대역이던 기존 종의 수치 에셋 · 동작 표를 그대로 쓴다
+            switch (BehaviourOf(species, tuning))
             {
                 case EnemySpecies.Badger:
                 {
@@ -189,6 +190,21 @@ namespace Game.EditorTools
             }
             list.Add(new Sequence { state = EnemyAnim.DeathState, parts = new[] { death }, returns = false });
             return list;
+        }
+
+        /// <summary>수치 에셋 종류 → 동작 표의 종(기존 6종은 자기 자신, 새 7종 ③은 같은 행동 기존 종).</summary>
+        private static EnemySpecies BehaviourOf(EnemySpecies species, EnemyTuning tuning)
+        {
+            switch (tuning)
+            {
+                case BadgerTuning _: return EnemySpecies.Badger;
+                case BoarTuning _: return EnemySpecies.Boar;
+                case HareTuning _: return EnemySpecies.Hare;
+                case ToadTuning _: return EnemySpecies.Toad;
+                case RaccoonDogTuning _: return EnemySpecies.RaccoonDog;
+                case FoxTuning _: return EnemySpecies.Fox;
+                default: return species;
+            }
         }
 
         /// <summary>EnemySetup이 프리팹에 넣을 것.</summary>
@@ -559,6 +575,9 @@ namespace Game.EditorTools
         internal const string AnimalFolder = "Assets/Game/Art/Enemies/Animal";
         /// <summary>② 새 7종(3-12, 2026-11-30): 모델 · 동작 · 텍스처가 한 폴더(MutantNew/{파일}.fbx · {파일}@{상태}.fbx · {파일}_tex/). ①과 같은 Blender 리그 · 방식(Generic, 앞 -Y), 컨트롤러는 ②와 같은 Controllers/{종}_Mutant.controller.</summary>
         internal const string MutantNewFolder = "Assets/Game/Art/Enemies/MutantNew";
+        /// <summary>③ 새 7종(2026-12-01): Mixamo 뼈 33개(+ 꼬리 Tail1~3) 사람형 리그 · 실제 크기(m) 모델과 텍스처(EvolvedNew/{파일}.fbx · {파일}_tex/). 기존 E와 같은 Humanoid 방식(<see cref="TryBuild"/>).</summary>
+        internal const string EvolvedNewFolder = "Assets/Game/Art/Enemies/EvolvedNew";
+
         /// <summary>네 발 컨트롤러를 만드는 동안 동작 파일을 찾는 폴더(② Mutant / ① Animal).</summary>
         private static string quadClipFolder = MutantClipFolder;
         /// <summary>① 동물: 동작이 게임 이동 빠르기보다 느린 종이 많아(작은 동물) 재생 빠르기를 더 올린다. 그 위는 발이 조금 미끄러진다.</summary>
